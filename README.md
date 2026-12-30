@@ -42,7 +42,9 @@ Este jogo usa HTML, CSS, JavaScript e Canvas 2D. A exploração é inspirada em 
 
 Após extrair o ZIP, abra `index.html` com a pasta `assets` ao lado. Também é possível iniciar um servidor com `python3 -m http.server 8000` na raiz do projeto e acessar `http://localhost:8000`.
 
-- `praia.js` define o mapa da Praia do Sul, com 4.992 × 3.328 unidades, os contornos de colisão e a animação das ondas. A arte da Enseada do Véu continua em `assets/enseada.webp` para uso futuro.
+- `assets/praia/areia.png` é a textura de 640 × 640 da praia. Ela se repete nas duas direções. As árvores, pedras, plantas, madeiras, conchas e peças interativas ficam em PNGs separados na [pasta da praia](assets/praia).
+- `cenario.js` distribui as peças, ajusta as proporções e gera as colisões. Em `add('graveto', 682, 752, 40)`, os dois primeiros números indicam a posição na grade e o último define a largura em pixels do mundo. A altura acompanha a proporção do arquivo. Para trocar só o desenho, substitua o PNG e mantenha a transparência e a posição da base.
+- `praia.js` define a área de 4.992 × 3.328 unidades, desenha o chão, as sombras, a vegetação e o mar animado. A grade de posições usa um passo de 3,25 unidades. Esse passo se aplica às coordenadas. Os objetos preservam sua resolução. A arte da Enseada do Véu continua em `assets/enseada.webp` para uso futuro.
 - `jogo.js` contém a navegação, os controles, as interações e a lógica de exploração.
 - `estilo.css` define o diário, os diálogos e a interface responsiva.
 - `tools/modelo.png` é o desenho de referência. Para regenerar as três folhas, instale Node.js 22 ou mais recente e rode `npm install --no-save @napi-rs/canvas sharp` seguido de `node tools/atlas.cjs`. Isso substitui os PNGs gerados.

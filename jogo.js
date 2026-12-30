@@ -66,7 +66,7 @@
     ...praia.point(x, y),
     id: 'lenha' + i,
     icon: 0,
-    w: 104,
+    w: 74,
     action: 'Pegar lenha',
     index: i,
   }));
@@ -118,13 +118,29 @@
       if (
         s &&
         Array.isArray(s.wood) &&
-        walkable(s.x, s.y) &&
+        Number.isFinite(s.x) &&
+        Number.isFinite(s.y) &&
         Number.isInteger(s.d) &&
         s.d >= 0 &&
         s.d < 8
       ) {
         Object.assign(state, s);
-        Object.assign(hero, { x: s.x, y: s.y, d: s.d });
+        // Um arquivo antigo pode deixar o exilado sobre uma pedra nova.
+        let pos = s;
+        if (!roomy(s.x, s.y)) {
+          let best = Infinity;
+          pos = praia.spawn;
+          for (let i = 0; i < grid.length; i++) {
+            if (!grid[i]) continue;
+            const p = nodePos(i),
+              d = dist(p, s);
+            if (d < best) {
+              best = d;
+              pos = p;
+            }
+          }
+        }
+        Object.assign(hero, { x: pos.x, y: pos.y, d: s.d });
       }
     } catch {}
     updateHUD();
@@ -890,7 +906,7 @@
     screen.width = round(innerWidth * dpr);
     screen.height = round(innerHeight * dpr);
     follow(0);
-    if (images.map?.naturalWidth && mode === 'panel') draw();
+    if (images.areia?.naturalWidth && mode === 'panel') draw();
   }
 
   window.addEventListener('resize', resize);
@@ -899,9 +915,7 @@
     for (let i = 0; i < 6; i++) {
       let canvas = document.createElement('canvas');
       canvas.width = canvas.height = 60;
-      canvas
-        .getContext('2d')
-        .drawImage(images.items, (i % 3) * 160, floor(i / 3) * 160, 160, 160, 0, 0, 60, 60);
+      canvas.getContext('2d').drawImage(images[cenarioPraia.itens[i]], 0, 0, 60, 60);
       icons.push(canvas);
     }
   }
@@ -955,8 +969,8 @@
     const top = y - w * [0.68, 0.65, 0.77, 0.78, 0.72, 0.8][icon];
     ctx.save();
     ellipse(x + 2, y, w * 0.37, w * 0.085, '#6843273e');
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(icons[icon], x - w / 2, top, w, w);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(images[cenarioPraia.itens[icon]], x - w / 2, top, w, w);
     ctx.restore();
     if (o === camp && state.fire) fire();
   }
@@ -1066,7 +1080,7 @@
     const t = clock;
     ctx.setTransform(screen.width / cam.w, 0, 0, screen.height / cam.h, 0, 0);
     ctx.translate(-cam.x, -cam.y);
-    praia.drawCoast(ctx, images.map, cam, t);
+    const scenery = praia.drawCoast(ctx, cam, t);
     praia.strand(ctx, t, state.fire);
     praia.detailsAt(ctx, cam, t);
     if (state.fire)
@@ -1100,10 +1114,11 @@
       focus = goal()[2];
     if (state.flint) objects.push(bag);
     if (count() >= 3) objects.push(...woodLeft());
-    objects.push(hero);
+    objects.push(hero, ...scenery);
     objects.sort((a, b) => a.y - b.y);
     for (const o of objects) {
       if (o === hero) renderHero();
+      else if (o.sprite) praia.drawObject(ctx, o, hero, t);
       else drawItem(o);
     }
     praia.weather(ctx, cam, t);
@@ -1134,11 +1149,11 @@
     requestAnimationFrame(loop);
   }
   Promise.all([
-    load('map', 'praia-sul.webp'),
-    load('items', 'itens-praia.png'),
+    ...cenarioPraia.arquivos.map((name) => load(name, 'praia/' + name + '.png')),
     ...acts.map((name, i) => load(i, name.toLowerCase() + '.png')),
   ])
     .then(() => {
+      praia.prepare(images, ctx, [...wood, bag, camp, bottle, plume, trail, source, praia.spawn]);
       makeIcons();
       buildRoutes();
       trailMarks();
