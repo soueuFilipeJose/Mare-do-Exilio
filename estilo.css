@@ -712,9 +712,6 @@ h1 {
 }
 
 /* Tons da praia de abertura. As telas do restante do jogo mantêm o tema original. */
-[data-scene='praia-sul'] #world {
-  filter: saturate(0.73) brightness(0.97);
-}
 [data-scene='praia-sul'] #hud {
   --gold: #e5d6ac;
   --light: #f7f3e5;

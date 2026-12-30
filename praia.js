@@ -43,15 +43,19 @@ const praia = (() => {
   }
   // Duas camadas de terreno: areia em ladrilhos e manchas irregulares de vegetação.
   // Não há desenho de objetos no chão. As sombras vêm da própria silhueta de cada árvore.
-  let area, pattern, fringe, patches, crab;
+  let area, pattern, patches, crab;
   function walkable(x, y) {
     return x >= 54 && x <= width - 54 && y >= woods(x) && y <= tide(x) + 42 && !area.blocked(x, y);
   }
   function prepare(images, ctx, reserved) {
+    startWorker();
     crab = images.caranguejo;
     area = cenarioPraia.montar(images, { point, woods, width, scale }, reserved);
+    vento.prepare(area.props);
+    area.far = area.props.filter((o) => o.depth > 0).sort((a, b) => a.y - b.y);
+    for (const o of area.props) o.ground = o.flat || (!o.wind && o.w < 51);
+    moving = area.props.filter((o) => !o.ground && !o.depth).sort((a, b) => a.y - b.y);
     pattern = ctx.createPattern(images.areia, 'repeat');
-    fringe = surface(width / 2, 535, true);
     patches = Array.from({ length: 4 }, () => surface(235, 106, false));
   }
   function noise(x, y) {
@@ -65,23 +69,24 @@ const praia = (() => {
       (grain[(i + 243) & 65535] * (1 - a) + grain[(i + 244) & 65535] * a) * b
     );
   }
-  function surface(w, h, forest) {
+  function surface(w, h, forest, x0 = 0, y0 = 0) {
     const img = document.createElement('canvas');
     img.width = w;
     img.height = h;
     const g = img.getContext('2d'),
       raw = g.createImageData(w, h),
       data = new Uint32Array(raw.data.buffer);
-    const start = random() * 600;
-    for (let x = 0; x < w; x++) {
+    const start = forest ? 406 : random() * 600;
+    for (let x = x0; x < w + x0; x++) {
       const border = woods(x * 2) * 0.5;
-      for (let y = 0; y < h; y++) {
+      for (let y = y0; y < h + y0; y++) {
+        const index = (y - y0) * w + x - x0;
         const u = x + start;
         const v =
           noise(u / 22, y / 16) * 0.5 +
           noise(u / 7, y / 4) * 0.3 +
           noise(u / 3, y / 2) * 0.12 +
-          random() * 0.08;
+          (forest ? grain[(x + 593 * y) & 65535] : random()) * 0.08;
         const d = forest
           ? (border - y) / 86 + 0.42
           : 1 - Math.hypot((2 * x) / w - 1, (2 * y) / h - 1) * 1.21;
@@ -90,7 +95,7 @@ const praia = (() => {
           const trail = abs(x - 1230 - 20 * sin(y * 0.024) - 9 * sin(y * 0.051)) - (25 + y * 0.065);
           const grass = min(edge, trail / 50 + v * 0.78);
           if (grass > 0)
-            data[y * w + x] =
+            data[index] =
               grass < 0.18
                 ? color(164, 142, 69, round(grass * 640))
                 : grass < 0.4
@@ -104,11 +109,11 @@ const praia = (() => {
                         : color(58, 83, 54);
           if (y < 263) {
             const alpha = max(0, min(1, 1 - y / 263));
-            if (trail < 0) data[y * w + x] = color(115, 83, 55, round((141 + 21 * v) * alpha));
+            if (trail < 0) data[index] = color(115, 83, 55, round((141 + 21 * v) * alpha));
           }
         } else if (edge > 0) {
           const c = edge < 0.32 ? [166, 119, 55] : v > 0.57 ? [152, 149, 66] : [140, 124, 52];
-          data[y * w + x] = color(c[0], c[1], c[2], min(153, round(edge * 153)));
+          data[index] = color(c[0], c[1], c[2], min(153, round(edge * 153)));
         }
       }
     }
@@ -116,178 +121,153 @@ const praia = (() => {
     return img;
   }
 
-  // A água é desenhada pixel a pixel, numa camada separada da areia e das pedras.
-  // Cristas avançam para o norte, quebram e deixam uma película de água na areia.
-  const coast = (x) => 807 + 5.5 * sin(x * 0.034 + 1.7) + 3 * sin(x * 0.061) + 1.2 * sin(x * 0.145);
+  // O mar só ocupa uma faixa da câmera. Conservamos uma pequena margem para
+  // acompanhar a corrida enquanto o próximo quadro fica pronto.
+  const { coast, surge, grain, color } = ondas;
   const tide = (x) => scale * coast(x / scale);
-  const surge = (x, t) => 9.4 * sin(1.06 * t + 0.011 * x) + 3.6 * cos(t * 0.69 - 0.028 * x);
   const wetLine = (x, t) => tide(x) + scale * surge(x / scale, t);
-  const canvas = document.createElement('canvas');
-  canvas.width = 3072;
-  canvas.height = 496;
-  const pen = canvas.getContext('2d'),
-    pixels = pen.createImageData(canvas.width, canvas.height),
-    rgba = new Uint32Array(pixels.data.buffer);
-  const color = (r, g, b, a = 255) => (a << 24) | (b << 16) | (g << 8) | r;
-  const mix = (a, b, k) => color(...a.map((c, i) => round(c + (b[i] - c) * k)));
-  const rgb = [
-    [139, 191, 178],
-    [94, 174, 173],
-    [53, 145, 161],
-    [37, 120, 153],
-    [33, 98, 135],
-    [30, 84, 119],
-  ];
-  const colors = Array.from({ length: 256 }, (_, i) => {
-    const d = max(0, min(4.99, (i - 18) / 42)),
-      j = floor(d);
-    return mix(rgb[j], rgb[j + 1], d - j);
-  });
-  const froth = color(243, 245, 230),
-    bubble = color(200, 229, 217),
-    lace = color(169, 212, 209);
-  const wetSand = Array.from({ length: 64 }, (_, i) =>
-    color(113, 86, 67, min(145, round(26 + i * 2.35))),
-  );
-  const grain = new Float32Array(65536),
-    ripples = new Float32Array(65536);
   let seed = 43;
   function random() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   }
-  for (let i = 0; i < grain.length; i++) grain[i] = random();
-  for (let j = 0; j < 256; j++)
-    for (let i = 0; i < 256; i++) {
-      const k = j * 256 + i;
-      ripples[k] = grain[(k >> 2) & 65535] * 0.52 + grain[(k >> 3) & 65535] * 0.27 + grain[k] * 0.21;
-    }
-  let lastFrame = -1,
-    lastRows = 0,
-    lastLeft = 0,
-    lastRight = 0;
-  function water(ctx, cam, t) {
-    if (cam.y + cam.h <= 776 * scale) return;
-    const frame = floor(t * 20),
-      start = max(0, floor((2 * cam.x) / scale)),
-      end = min(canvas.width, Math.ceil((2 * (cam.x + cam.w)) / scale)),
-      need = Math.ceil((2 * (cam.y + cam.h)) / scale) - 1552;
-    if (frame !== lastFrame || start < lastLeft || end > lastRight || need > lastRows) {
-      lastFrame = frame;
-      lastLeft = max(0, start - 15);
-      lastRight = min(canvas.width, end + 15);
-      const now = frame / 20,
-        rowCount = min(canvas.height, need + 36);
-      lastRows = rowCount;
-      const drag = floor(now * 5),
-        flow = floor(now * 12),
-        swell = Math.round(now * 2.7);
-      for (let column = lastLeft; column < lastRight; column++) {
-        const x = column / 2,
-          base = coast(x),
-          shift = surge(x, now);
-        const noise = grain[(x + drag) & 65535];
-        const edge = base + shift + sin(0.24 * x + now * 2) + noise * 1.45;
-        const beach = base - 24 + 1.4 * sin(x * 0.11) + grain[column] * 1.3;
-        const peak =
-          now * 12.5 +
-          sin(0.017 * x - now * 0.62) * 6 +
-          sin(x * 0.082 + now * 0.9) * 2 +
-          sin(x * 0.029) * 3;
-        const strip = floor(5 * sin(x * 0.036 + now * 0.8)),
-          waveX = x + floor(2 * cos(now + x * 0.011));
-        for (let row = 0; row < rowCount; row++) {
-          const y = row / 2 + 776,
-            idx = row * canvas.width + column,
-            d = y - edge;
-          if (d < 0) {
-            rgba[idx] =
-              y >= beach
-                ? wetSand[min(63, floor((y - beach) * 1.15 + grain[(x + y * 91) & 65535] * 4))]
-                : 0;
-            continue;
-          }
-          const n = grain[((row + flow) * 677 + column) & 65535];
-          const shimmer = ripples[(((y + swell + strip) >> 1) * 256 + ((waveX + drag) & 255)) & 65535];
-          const fine = ripples[((row + drag) * 256 + ((x - drag) & 255)) & 65535];
-          const depth = y - base;
-          const crest = (y + peak + 1510 + n * 2) % 58;
-          const line = crest < 10 ? crest : crest - 58;
-          const h = sinWave[floor((y + x * 0.03) * 2 + now * 5) & 255];
-          let c =
-            colors[max(0, min(255, round(18 + depth + 30 * (shimmer - 0.5) + 25 * (fine - 0.5) + h)))];
-          if (d < 1.65 || (d < 5 && n > 0.37 + d * 0.087)) c = froth;
-          else if (d < 4 || (d < 9 && n > 0.84)) c = bubble;
-          else if (d < 14 && n > 0.94) c = lace;
-          else if (depth > 18 && abs(line) < 1.3 && n > 0.22 && fine > 0.2) c = froth;
-          else if (depth > 14 && line > 0 && line < 4 && n > 0.46 + line * 0.1) c = bubble;
-          else if (line > 0 && line < 6 && fine > 0.56) c = lace;
-          else if (fine > 0.88) c = shimmer > 0.6 ? bubble : lace;
-          else if (fine > 0.79 || shimmer > 0.86) c = colors[max(0, floor(depth - 16))];
-          rgba[idx] = c;
-        }
-      }
-      pen.putImageData(pixels, 0, 0, lastLeft, 0, lastRight - lastLeft, rowCount);
-    }
-    ctx.drawImage(canvas, 0, 776 * scale, width, 248 * scale);
+  const sea = document.createElement('canvas'),
+    pen = sea.getContext('2d');
+  let worker = null,
+    busy = false,
+    recycle,
+    view = null;
+  function stopWorker() {
+    worker?.terminate();
+    worker = null;
+    busy = false;
   }
-  const sinWave = Array.from({ length: 256 }, (_, i) => 4 * sin((i * Math.PI) / 8));
-  function drawCoast(ctx, cam, t) {
+  function startWorker() {
+    if (location.protocol === 'file:' || typeof Worker === 'undefined') return;
+    try {
+      worker = new Worker('ondas.js?v=brisa');
+      worker.onerror = stopWorker;
+      worker.onmessage = ({ data }) => {
+        busy = false;
+        if (view && data.frame > view.frame && data.w === view.w) present(data);
+        else recycle = data.buffer;
+      };
+    } catch {
+      stopWorker();
+    }
+  }
+  function present(data) {
+    if (sea.width !== data.w || sea.height !== 496) {
+      sea.width = data.w;
+      sea.height = 496;
+    }
+    const pixels = new Uint8ClampedArray(data.buffer, 0, data.rows * data.w * 4);
+    pen.putImageData(new ImageData(pixels, data.w, data.rows), 0, 0);
+    view = { w: data.w, rows: data.rows, left: data.left, frame: data.frame };
+    recycle = data.buffer;
+  }
+  function water(ctx, cam, t) {
+    const unit = scale * 0.5,
+      top = 776 * scale;
+    const need = min(496, Math.ceil((cam.y + cam.h - top) / unit));
+    if (need <= 0) return;
+    const start = max(0, floor(cam.x / unit)),
+      end = min(3072, Math.ceil((cam.x + cam.w) / unit));
+    const frame = floor(t * 20);
+    const inside = view && start >= view.left && end <= view.left + view.w && need <= view.rows;
+    if (!inside || (!busy && frame !== view.frame)) {
+      const w = min(3072, Math.ceil(cam.w / unit) + 60);
+      const size = w * 496 * 4;
+      const data = {
+        w,
+        frame,
+        left: max(0, min(3072 - w, start - 30)),
+        rows: min(496, need + 30),
+        buffer: recycle?.byteLength === size ? recycle : new ArrayBuffer(size),
+      };
+      if (inside && worker) {
+        try {
+          worker.postMessage(data, [data.buffer]);
+          busy = true;
+        } catch {
+          stopWorker();
+          ondas.paint(data);
+          present(data);
+        }
+      } else {
+        ondas.paint(data);
+        present(data);
+      }
+    }
     ctx.save();
-    ctx.fillStyle = pattern;
-    ctx.fillRect(floor(cam.x) - 1, floor(cam.y) - 1, cam.w + 3, cam.h + 3);
     ctx.imageSmoothingEnabled = false;
-    if (cam.y < fringe.height * 2) {
-      ctx.drawImage(fringe, 0, 0, width, fringe.height * 2);
-      const shade = ctx.createLinearGradient(0, 0, 0, 660);
+    ctx.drawImage(sea, 0, 0, view.w, view.rows, view.left * unit, top, view.w * unit, view.rows * unit);
+    ctx.restore();
+  }
+  // Só os trechos próximos da câmera ficam na memória. A margem de um pixel
+  // entre blocos evita frestas ao caminhar com zoom fracionário.
+  const tileSize = 384,
+    cache = new Map();
+  let moving = [],
+    visible = [],
+    layoutX = -Infinity,
+    layoutY = -Infinity,
+    layoutW = 0,
+    layoutH = 0;
+  function buildTile(tile, left, top) {
+    const g = tile.getContext('2d', { alpha: false });
+    const endX = left + tile.width,
+      endY = top + tile.height;
+    g.setTransform(1, 0, 0, 1, -left, -top);
+    g.fillStyle = pattern;
+    g.fillRect(left, top, tile.width, tile.height);
+    g.imageSmoothingEnabled = false;
+    if (top < 1070) {
+      // O ruído usa coordenadas globais para unir os trechos sem emendas.
+      const n = tileSize / 2 + 2;
+      const fringe = surface(n, n, true, (left - 1) / 2, (top - 1) / 2);
+      g.drawImage(fringe, left - 1, top - 1, n * 2, n * 2);
+      const shade = g.createLinearGradient(0, 0, 0, 660);
       shade.addColorStop(0, '#0b1d20df');
       shade.addColorStop(1, '#203a2900');
-      ctx.fillStyle = shade;
-      ctx.fillRect(0, 0, width, 660);
+      g.fillStyle = shade;
+      g.fillRect(left, 0, tile.width, 660);
     }
     for (const p of area.patches) {
-      if (
-        p.x + p.w / 2 < cam.x ||
-        p.x - p.w / 2 > cam.x + cam.w ||
-        p.y + p.h / 2 < cam.y ||
-        p.y - p.h / 2 > cam.y + cam.h
-      )
+      if (p.x + p.w / 2 < left || p.x - p.w / 2 > endX || p.y + p.h / 2 < top || p.y - p.h / 2 > endY)
         continue;
-      ctx.drawImage(patches[p.variant], p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
+      g.drawImage(patches[p.variant], p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
     }
-    water(ctx, cam, t);
-    ctx.restore();
-    const visible = [];
-    ctx.save();
-    ctx.fillStyle = '#563c252a';
-    for (const obj of area.props) {
-      const { left, top, x, y, w, h, tree, flat, sprite } = obj;
+    g.imageSmoothingEnabled = true;
+    g.fillStyle = '#563c252a';
+    for (const o of area.props) {
+      const { x, y, w, h, tree, flat, sprite } = o;
       if (
-        left + w + (tree ? 260 : 0) < cam.x ||
-        left > cam.x + cam.w + 3 ||
-        max(y + h * 0.32, top + h) < cam.y ||
-        top > cam.y + cam.h
+        o.left + w + (tree ? 260 : 4) < left ||
+        o.left > endX + 4 ||
+        y + h * 0.33 < top ||
+        o.top > endY
       )
         continue;
-      if (tree) {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.transform(1, 0, -0.51, -0.29, 0, 0);
-        if (obj.flip) ctx.scale(-1, 1);
-        ctx.globalAlpha = 0.2;
-        ctx.drawImage(obj.shadow, obj.flip ? x - left - w : left - x, top - y, w, h);
-        ctx.restore();
+      if (tree && !o.wind?.palm) {
+        g.save();
+        g.translate(x, y);
+        g.transform(1, 0, -0.51, -0.29, 0, 0);
+        if (o.flip) g.scale(-1, 1);
+        g.globalAlpha = 0.2;
+        g.drawImage(o.shadow, o.flip ? x - o.left - w : o.left - x, o.top - y, w, h);
+        g.restore();
       }
       if (flat) {
-        ctx.save();
-        ctx.translate(left + (obj.flip ? w : 0) + 2, top + 2);
-        if (obj.flip) ctx.scale(-1, 1);
-        ctx.globalAlpha = 0.26;
-        ctx.drawImage(obj.shadow, 0, 0, w, h);
-        ctx.restore();
+        g.save();
+        g.translate(o.left + (o.flip ? w : 0) + 2, o.top + 2);
+        if (o.flip) g.scale(-1, 1);
+        g.globalAlpha = 0.26;
+        g.drawImage(o.shadow, 0, 0, w, h);
+        g.restore();
       } else if (sprite !== 'fonte') {
-        ctx.beginPath();
-        ctx.ellipse(
+        g.beginPath();
+        g.ellipse(
           x + w * 0.032,
           y,
           tree ? w * 0.165 : w * 0.45,
@@ -296,12 +276,80 @@ const praia = (() => {
           0,
           Math.PI * 2,
         );
-        ctx.fill();
+        g.fill();
       }
-      if (w < 51 || flat) drawObject(ctx, obj, null, t);
-      else visible.push(obj);
+      if (o.ground) drawObject(g, o, null, 0);
     }
-    ctx.restore();
+    // A silhueta distante da mata só é composta ao entrar na região.
+    for (const o of area.far) {
+      if (o.left + o.w < left || o.left > endX || o.top + o.h < top || o.top > endY) continue;
+      drawObject(g, o, null, 0);
+    }
+  }
+  function terrain(ctx, cam) {
+    const x0 = floor(cam.x / tileSize),
+      x1 = floor((cam.x + cam.w) / tileSize),
+      y0 = floor(cam.y / tileSize),
+      y1 = floor((cam.y + cam.h) / tileSize);
+    const limit = max(20, (x1 - x0 + 2) * (y1 - y0 + 2));
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        const key = y * 32 + x,
+          left = x * tileSize - 1,
+          top = y * tileSize - 1;
+        let tile = cache.get(key);
+        if (tile) cache.delete(key);
+        else {
+          if (cache.size >= limit) {
+            const oldest = cache.keys().next().value;
+            tile = cache.get(oldest);
+            cache.delete(oldest);
+          } else {
+            tile = document.createElement('canvas');
+            tile.width = tile.height = tileSize + 2;
+          }
+          buildTile(tile, left, top);
+        }
+        cache.set(key, tile);
+        ctx.drawImage(tile, left, top);
+      }
+  }
+  function drawCoast(ctx, cam, t) {
+    terrain(ctx, cam);
+    water(ctx, cam, t);
+    if (
+      abs(cam.x - layoutX) > 48 ||
+      abs(cam.y - layoutY) > 48 ||
+      cam.w !== layoutW ||
+      cam.h !== layoutH
+    ) {
+      layoutX = cam.x;
+      layoutY = cam.y;
+      layoutW = cam.w;
+      layoutH = cam.h;
+      visible = moving.filter(
+        (o) =>
+          o.left + o.w + (o.wind?.palm ? 245 : 0) >= cam.x - 84 &&
+          o.left <= cam.x + cam.w + 84 &&
+          o.top + o.h + (o.wind?.palm ? o.h * 0.32 : 0) >= cam.y - 84 &&
+          o.top <= cam.y + cam.h + 84,
+      );
+    }
+    for (const o of visible) {
+      if (!o.wind) continue;
+      vento.update(o, t);
+      if (!o.wind.palm || o.y > cam.y + cam.h + 8 || o.y + o.h * 0.31 < cam.y) continue;
+      // No chão a projeção da copa oscila menos que as folhas.
+      ctx.save();
+      ctx.translate(o.x, o.y);
+      ctx.transform(1, 0, -0.51, -0.29, 0, 0);
+      if (o.flip) ctx.scale(-1, 1);
+      ctx.rotate(o.wind.angle * 0.22);
+      ctx.globalAlpha = 0.2;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(o.shadow, o.flip ? o.x - o.left - o.w : o.left - o.x, o.top - o.y, o.w, o.h);
+      ctx.restore();
+    }
     return visible;
   }
   function drawObject(ctx, obj, hero, t) {
@@ -316,7 +364,10 @@ const praia = (() => {
         if (abs(hero.x - center) < w * 0.48) ctx.globalAlpha = 0.48;
       }
     }
-    ctx.drawImage(image, 0, 0, w, h);
+    if (obj.wind && !obj.depth) {
+      ctx.imageSmoothingEnabled = h < 112;
+      vento.draw(ctx, obj);
+    } else ctx.drawImage(image, 0, 0, w, h);
     if (obj.depth) {
       ctx.globalAlpha = min(0.52, obj.depth * 0.18);
       ctx.drawImage(obj.shadow, 0, 0, w, h);
@@ -396,6 +447,15 @@ const praia = (() => {
     }
     ctx.restore();
   }
+  // A sombra de nuvem é a mesma em todos os quadros.
+  const cloud = document.createElement('canvas');
+  cloud.width = cloud.height = 192;
+  const sky = cloud.getContext('2d');
+  const shade = sky.createRadialGradient(96, 96, 1, 96, 96, 96);
+  shade.addColorStop(0, '#23314326');
+  shade.addColorStop(1, '#20314600');
+  sky.fillStyle = shade;
+  sky.fillRect(0, 0, 192, 192);
   function weather(ctx, cam, t) {
     for (let i = 0; i < 7; i++) {
       const x = ((t * (23 + i * 3) + i * 1823) % (width + 1760)) - 880,
@@ -406,11 +466,7 @@ const praia = (() => {
       ctx.translate(x, y);
       ctx.rotate(-0.25);
       ctx.scale(1.9, 1);
-      const shadow = ctx.createRadialGradient(0, 0, 5, 0, 0, 442);
-      shadow.addColorStop(0, '#23314326');
-      shadow.addColorStop(1, '#20314600');
-      ctx.fillStyle = shadow;
-      ctx.fillRect(-442, -442, 884, 884);
+      ctx.drawImage(cloud, -442, -442, 884, 884);
       ctx.restore();
     }
   }

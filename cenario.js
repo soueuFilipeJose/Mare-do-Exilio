@@ -56,8 +56,8 @@ const cenarioPraia = (() => {
       const image = imagens[sprite],
         { x, y } = point(a, b);
       // Conserva a proporção. Nenhuma peça é esticada além da própria resolução.
-      const w = min(round(size), image.naturalWidth),
-        h = round((w * image.naturalHeight) / image.naturalWidth);
+      const w = min(round(size), image.width),
+        h = round((w * image.height) / image.width);
       const tree = Object.hasOwn(arvores, sprite),
         rock = pedras.includes(sprite);
       const ax = arvores[sprite] ?? 0.5,
@@ -226,6 +226,10 @@ const cenarioPraia = (() => {
     ])
       island(x, y, w, 'seco', name, size, rand() < 0.5);
 
+    // Restinga da maré alta, visível também na câmera vertical.
+    add('capim', 792, 708, 54);
+    add('palha', 782, 710, 32, true);
+    add('capim', 714, 735, 34, true);
     // Destroços curtos e conchas. As larguras são menores que os 116 px de altura do herói.
     for (const [sprite, locations] of Object.entries({
       graveto: [

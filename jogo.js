@@ -11,10 +11,28 @@
   const dirs = ['Sul', 'Sudeste', 'Leste', 'Nordeste', 'Norte', 'Noroeste', 'Oeste', 'Sudoeste'];
   const acts = ['Repouso', 'Caminhada', 'Corrida'],
     images = {};
+  // O tom da praia é aplicado uma vez por imagem. O navegador não precisa
+  // filtrar a tela inteira em todos os quadros, inclusive os de movimento.
+  const palette = 'saturate(0.73) brightness(0.97)';
+  const tint = 'filter' in ctx;
+  if (!tint) screen.style.filter = palette;
+  function artwork(img) {
+    if (!tint) return img;
+    const c = document.createElement('canvas');
+    c.width = img.width;
+    c.height = img.height;
+    const p = c.getContext('2d');
+    p.filter = palette;
+    p.drawImage(img, 0, 0);
+    return c;
+  }
   const load = (id, src) =>
     new Promise((done, fail) => {
       const img = (images[id] = new Image());
-      img.onload = done;
+      img.onload = () => {
+        if (typeof id === 'string') images[id] = artwork(img);
+        done();
+      };
       img.onerror = fail;
       img.src = 'assets/' + src;
     });
@@ -77,6 +95,17 @@
   const trail = { ...praia.point(757, 145), id: 'trilha', action: 'Olhar a trilha', radius: 103 };
   const source = { ...praia.point(269, 302), id: 'fonte', action: 'Beber água', radius: 104 };
   const woodLeft = () => wood.filter((w) => !state.wood.includes(w.index));
+  function closest(list, withinReach = false) {
+    let nearest,
+      smallest = Infinity;
+    for (const o of list) {
+      const d = (hero.x - o.x) ** 2 + (hero.y - o.y) ** 2;
+      if (d >= smallest || (withinReach && d >= (o.radius || 76) ** 2)) continue;
+      nearest = o;
+      smallest = d;
+    }
+    return nearest;
+  }
   function active() {
     return [
       ...(count() < 3 ? woodLeft() : []),
@@ -89,12 +118,7 @@
     ];
   }
   function goal() {
-    if (count() < 3)
-      return [
-        'Recolha lenha na praia',
-        count() + ' / 3',
-        woodLeft().sort((a, b) => dist(a, hero) - dist(b, hero))[0],
-      ];
+    if (count() < 3) return ['Recolha lenha na praia', count() + ' / 3', closest(woodLeft())];
     if (!state.flint) return ['Procure a bolsa junto às rochas', '', bag];
     if (!state.fire) return ['Acenda a fogueira', '', camp];
     if (!state.plume) return ['Siga as pegadas na areia', '', plume];
@@ -236,22 +260,38 @@
     rows = Math.ceil(praia.height / routeCell);
   const grid = new Uint8Array(columns * rows);
   const nodePos = (id) => ({ x: (id % columns) * routeCell, y: floor(id / columns) * routeCell });
+  // O terreno é fixo. As oito conexões de cada célula ocupam um byte.
+  const offsets = [-columns, 1, columns, -1, -columns + 1, -columns - 1, columns + 1, columns - 1];
+  const links = new Uint8Array(grid.length);
+  const queue = new Int32Array(grid.length),
+    from = new Int32Array(grid.length);
   function buildRoutes() {
     for (let i = 0; i < grid.length; i++) {
-      const p = nodePos(i);
-      grid[i] = roomy(p.x, p.y) ? 1 : 0;
+      grid[i] = roomy((i % columns) * routeCell, floor(i / columns) * routeCell) ? 1 : 0;
+    }
+    for (let i = 0; i < grid.length; i++) {
+      if (!grid[i]) continue;
+      let mask = 0;
+      for (let j = 0; j < 8; j++) if (grid[i + offsets[j]]) mask |= 1 << j;
+      if (mask !== 255) {
+        const a = nodePos(i);
+        for (let j = 0; j < 8; j++)
+          if (mask & (1 << j)) {
+            const b = nodePos(i + offsets[j]);
+            if (!roomy((a.x + b.x) * 0.5, (a.y + b.y) * 0.5)) mask &= ~(1 << j);
+          }
+      }
+      links[i] = mask;
     }
   }
   function route(dest) {
     if (walkable(dest.x, dest.y) && clearPath(hero, dest)) return [dest];
     const start = round(hero.y / routeCell) * columns + round(hero.x / routeCell);
-    const queue = new Int32Array(grid.length),
-      from = new Int32Array(grid.length);
     from.fill(-1);
     let read = 0,
       write = 0,
-      best = -1,
-      delta = dist(hero, dest);
+      best = -1;
+    let delta = (hero.x - dest.x) ** 2 + (hero.y - dest.y) ** 2;
     for (let y = -1; y <= 1; y++)
       for (let x = -1; x <= 1; x++) {
         const id = start + x + y * columns;
@@ -260,35 +300,49 @@
           from[id] = -2;
         }
       }
-    const offsets = [-columns, 1, columns, -1, -columns + 1, -columns - 1, columns + 1, columns - 1];
     while (read < write) {
       const id = queue[read++],
-        p = nodePos(id),
-        d = dist(p, dest);
+        mask = links[id];
+      const d =
+        ((id % columns) * routeCell - dest.x) ** 2 + (floor(id / columns) * routeCell - dest.y) ** 2;
       if (d < delta) {
         best = id;
         delta = d;
-        if (delta < routeCell * 0.74) break;
+        if (delta < (routeCell * 0.74) ** 2) break;
       }
-      for (let i = 0; i < 8; i++) {
-        const neighbor = id + offsets[i];
-        if (from[neighbor] !== -1 || !grid[neighbor]) continue;
-        const q = nodePos(neighbor);
-        if (!roomy((p.x + q.x) / 2, (p.y + q.y) / 2)) continue;
-        from[neighbor] = id;
-        queue[write++] = neighbor;
+      for (let j = 0; j < 8; j++) {
+        if (!(mask & (1 << j))) continue;
+        const next = id + offsets[j];
+        if (from[next] !== -1) continue;
+        from[next] = id;
+        queue[write++] = next;
       }
     }
-    const path = [];
-    if (best !== -1 && clearPath(nodePos(best), dest)) path.push(dest);
+    // Reutiliza a fila para encurtar a rota entre pontos com passagem livre.
+    const result = [];
+    if (best === -1) return result;
+    if (clearPath(nodePos(best), dest)) result.push(dest);
+    let count = 0;
     while (best >= 0) {
-      const p = nodePos(best);
-      path.unshift(p);
-      if (clearPath(hero, p)) break;
+      queue[count++] = best;
       best = from[best];
-      while (best >= 0 && from[best] >= 0 && clearPath(p, nodePos(from[best]))) best = from[best];
     }
-    return path;
+    for (let i = 0; i < count;) {
+      const p = nodePos(queue[i]);
+      result.push(p);
+      if (clearPath(hero, p)) break;
+      let step = 2;
+      while (i + step < count && clearPath(p, nodePos(queue[i + step]))) step *= 2;
+      let lo = i + step / 2,
+        hi = min(i + step, count);
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (clearPath(p, nodePos(queue[mid]))) lo = mid;
+        else hi = mid;
+      }
+      i = lo;
+    }
+    return result.reverse();
   }
   function navigate(x, y, obj = null, guide = false) {
     if (mode !== 'play') return;
@@ -704,6 +758,7 @@
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
+      oldTime = 0;
       music.pause();
       context?.suspend();
       if (mode === 'play') save();
@@ -795,7 +850,10 @@
         (0.77 - 0.24 * sin(clock * 1.03) + 0.14 * sin(clock * 0.59) ** 2);
       music.volume = 0.16 - 0.12 * coast;
     }
-    if (clock > showUntil) $('notice').hidden = true;
+    if (showUntil && clock > showUntil) {
+      $('notice').hidden = true;
+      showUntil = 0;
+    }
     const down = (a, b) => Number(keys.has(a) || keys.has(b));
     let dx = down('ArrowRight', 'KeyD') - down('ArrowLeft', 'KeyA'),
       dy = down('ArrowDown', 'KeyS') - down('ArrowUp', 'KeyW');
@@ -853,9 +911,7 @@
       if (hero.action) idle();
       hero.frame = (hero.frame + dt * 8) % 24;
     }
-    const nearby = active()
-      .filter((o) => dist(hero, o) < (o.radius || 76))
-      .sort((a, b) => dist(a, hero) - dist(b, hero))[0];
+    const nearby = closest(active(), true);
     if (nearby !== near) {
       near = nearby;
       $('act').hidden = !near;
@@ -867,7 +923,7 @@
     follow(dt);
     const o = goal()[2],
       marker = $('marker');
-    marker.hidden = true;
+    let showMarker = false;
     if (o) {
       const x = ((o.x - cam.x) * innerWidth) / cam.w,
         y = ((o.y - cam.y) * innerHeight) / cam.h;
@@ -880,13 +936,14 @@
             min(innerHeight * 0.4, innerWidth < 680 || innerHeight < 540 ? 134 : 184),
             innerHeight - min(147, innerHeight * 0.32),
           );
-        marker.hidden = false;
+        showMarker = true;
         marker.style.left = mx + 'px';
         marker.style.top = my + 'px';
         marker.firstElementChild.style.transform =
           'rotate(' + Math.atan2(o.x - hero.x, hero.y - o.y) + 'rad)';
       }
     }
+    if (marker.hidden === showMarker) marker.hidden = !showMarker;
   }
   function follow(dt) {
     const tx = clamp(hero.x - cam.w * 0.5, 0, praia.width - cam.w);
@@ -902,11 +959,11 @@
       ratio < 0.69 ? 952 : ratio >= 1.9 && innerHeight < 540 ? 736 : 804,
     );
     cam = { w: h * ratio, h, anchor: min(442, h * 0.58), x: 0, y: 0 };
-    const dpr = min(devicePixelRatio || 1, 2, 2304 / innerWidth, 1800 / innerHeight);
-    screen.width = round(innerWidth * dpr);
-    screen.height = round(innerHeight * dpr);
+    // Um pixel do mapa por pixel do Canvas. O navegador ajusta a superfície à tela.
+    screen.width = round(cam.w);
+    screen.height = round(cam.h);
     follow(0);
-    if (images.areia?.naturalWidth && mode === 'panel') draw();
+    if (images.areia?.width && mode === 'panel') draw();
   }
 
   window.addEventListener('resize', resize);
@@ -1003,6 +1060,13 @@
     }
     ctx.restore();
   }
+  const actor = document.createElement('canvas'),
+    shade = document.createElement('canvas');
+  actor.width = shade.width = 144;
+  actor.height = shade.height = 176;
+  const pose = actor.getContext('2d'),
+    cast = shade.getContext('2d');
+  let lastPose = -1;
   function renderHero() {
     const { x, y, d, frame, action } = hero;
     const wet = y - praia.wetLine(x, clock),
@@ -1010,6 +1074,19 @@
       h = (w * 176) / 144;
     const src = images[action],
       cell = floor(frame);
+    const id = 192 * action + 24 * d + cell;
+    if (id !== lastPose) {
+      lastPose = id;
+      pose.clearRect(0, 0, 144, 176);
+      if (tint) pose.filter = palette;
+      pose.drawImage(src, cell * 144, d * 176, 144, 176, 0, 0, 144, 176);
+      cast.clearRect(0, 0, 144, 176);
+      cast.globalCompositeOperation = 'source-over';
+      cast.drawImage(actor, 0, 0);
+      cast.globalCompositeOperation = 'source-in';
+      cast.fillStyle = '#100b0b';
+      cast.fillRect(0, 0, 144, 176);
+    }
     ellipse(x + 5, y, 24, 6, wet > 0 ? '#1b424858' : '#54372245');
     ellipse(x, y, 15, 4, '#31241b67');
     ctx.save();
@@ -1017,15 +1094,15 @@
     ctx.save();
     ctx.globalAlpha = 0.13;
     ctx.transform(0.94, 0, -0.5, 0.26, 0, 0);
-    ctx.filter = 'brightness(.09)';
-    ctx.drawImage(src, cell * 144, d * 176, 144, 176, -w / 2, (-h * 160) / 176, w, h);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(shade, -w / 2, (-h * 160) / 176, w, h);
     ctx.restore();
     ctx.imageSmoothingEnabled = false;
     const sub = clamp(wet * 0.31 + 3, 0, 20);
     ctx.beginPath();
     ctx.rect(-w / 2, -h, w, h + 9 - sub);
     ctx.clip();
-    ctx.drawImage(src, cell * 144, d * 176, 144, 176, -w / 2, (-h * 160) / 176, w, h);
+    ctx.drawImage(actor, -w / 2, (-h * 160) / 176, w, h);
     ctx.restore();
     if (wet > 0) {
       ctx.strokeStyle = '#deeee4b5';
@@ -1078,10 +1155,13 @@
   }
   function draw() {
     const t = clock;
-    ctx.setTransform(screen.width / cam.w, 0, 0, screen.height / cam.h, 0, 0);
-    ctx.translate(-cam.x, -cam.y);
+    ctx.setTransform(1, 0, 0, 1, -round(cam.x), -round(cam.y));
     const scenery = praia.drawCoast(ctx, cam, t);
-    praia.strand(ctx, t, state.fire);
+    if (
+      cam.y + cam.h > praia.spawn.y - 10 &&
+      Math.abs(cam.x + cam.w * 0.5 - praia.spawn.x) < cam.w * 0.5 + 140
+    )
+      praia.strand(ctx, t, state.fire);
     praia.detailsAt(ctx, cam, t);
     if (state.fire)
       for (const [x, y, a] of footprints) {
@@ -1110,7 +1190,8 @@
       ctx.ellipse(x, y, 13, 6, 0, 0, TAU);
       ctx.stroke();
     }
-    const objects = active(),
+    const interactions = active(),
+      objects = interactions.slice(),
       focus = goal()[2];
     if (state.flint) objects.push(bag);
     if (count() >= 3) objects.push(...woodLeft());
@@ -1126,11 +1207,11 @@
       ctx.fillStyle = '#71695814';
       ctx.fillRect(cam.x, cam.y, cam.w, cam.h);
     }
-    for (const o of active()) hint(o, o === focus);
+    for (const o of interactions) hint(o, o === focus);
   }
 
   function loop(time) {
-    const dt = min(0.055, (time - oldTime) / 1000);
+    const dt = oldTime ? min(0.055, (time - oldTime) / 1000) : 0;
     oldTime = time;
     uiTime += dt;
     tick(dt);
