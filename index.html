@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
+    />
+    <meta name="theme-color" content="#102833" />
+    <title>Maré do Exílio • Enseada do Véu</title>
+    <link rel="icon" href="assets/rosto.png" />
+    <link rel="stylesheet" href="estilo.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="book" viewBox="0 0 24 24">
+          <path
+            d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l3 .5M6 12l3 .5m7-7V12l1.5-1 1.5 1V5"
+          />
+        </symbol>
+        <symbol id="speaker" viewBox="0 0 24 24">
+          <path d="M3 9h4l5-4v14l-5-4H3ZM16 8q4 4 0 8M19 5q7 7 0 14" />
+        </symbol>
+        <symbol id="mute" viewBox="0 0 24 24">
+          <path d="M3 9h4l5-4v14l-5-4H3ZM16 10l5 5m0-5-5 5" />
+        </symbol>
+        <symbol id="pause" viewBox="0 0 24 24"><path d="M8.5 5v14m7-14v14" stroke-width="3.6" /></symbol>
+        <symbol id="sun" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="5" fill="currentColor" />
+          <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" />
+        </symbol>
+        <symbol id="star" viewBox="0 0 24 24">
+          <path d="M12 1l3 8 7 3-7 3-3 8-3-8-7-3 7-3Z" />
+          <path d="M12 7l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z" fill="currentColor" />
+        </symbol>
+        <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+      </defs>
+    </svg>
+    <main id="game" aria-label="Maré do Exílio">
+      <canvas
+        id="world"
+        aria-label="Praia explorável. Use as setas, WASD ou toque para caminhar. E para interagir."
+      ></canvas>
+      <div class="shade"></div>
+      <div id="hud" hidden>
+        <header>
+          <button id="profile" aria-label="Ver personagem" title="Ver personagem (P)">
+            <span class="medallion"><img src="assets/rosto.png" alt="" /></span>
+            <span class="area"
+              ><strong>Enseada do Véu</strong
+              ><span class="day"
+                ><svg><use href="#sun" /></svg><span id="when">Dia 1 · Manhã</span></span
+              ></span
+            >
+          </button>
+          <nav>
+            <button id="journal" title="Diário (J)" aria-label="Diário" class="round">
+              <svg><use href="#book" /></svg>
+            </button>
+            <button id="sound" title="Ativar som (M)" aria-label="Ativar som" class="round">
+              <svg><use href="#mute" /></svg>
+            </button>
+            <button id="menu" title="Pausar (Esc)" aria-label="Pausar" class="round">
+              <svg><use href="#pause" /></svg>
+            </button>
+          </nav>
+        </header>
+        <button id="quest" title="Consultar o diário">
+          <svg><use href="#star" /></svg><span id="goal"></span><span id="count"></span>
+        </button>
+        <button id="marker" aria-label="Ir ao objetivo" hidden>
+          <svg><use href="#star" /></svg><b></b>
+        </button>
+        <div id="notice" role="status" hidden></div>
+        <div id="keys">
+          <span><kbd>W A S D</kbd> Mover</span><span><kbd>Shift</kbd> Correr</span
+          ><span><kbd>E</kbd> Interagir</span><span><kbd>J</kbd> Diário</span>
+        </div>
+        <div id="touch">
+          <div id="stick" role="application" aria-label="Arraste para andar ou correr"><i></i></div>
+        </div>
+        <button id="act" hidden>
+          <kbd>E</kbd><svg><use href="#star" /></svg><span></span>
+        </button>
+      </div>
+      <div id="veil" hidden><span>Dia 3</span><strong>Um canto na mata</strong></div>
+      <div id="loading">Maré do Exílio<small>Preparando a ilha…</small></div>
+      <dialog id="panel" aria-labelledby="heading">
+        <button id="closePanel" aria-label="Fechar">
+          <svg><use href="#close" /></svg>
+        </button>
+        <div id="overline"></div>
+        <h1 id="heading"></h1>
+        <div class="rule">
+          <svg><use href="#star" /></svg>
+        </div>
+        <div id="content"></div>
+      </dialog>
+      <div id="story" hidden>
+        <button id="line">
+          <img id="face" src="assets/rosto.png" alt="" />
+          <span
+            ><strong id="speakerName"></strong><span id="phrase"></span><small id="next"></small
+          ></span>
+        </button>
+      </div>
+    </main>
+    <script src="jogo.js"></script>
+  </body>
+</html>
