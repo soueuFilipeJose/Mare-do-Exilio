@@ -286,32 +286,53 @@ const praia = (() => {
       drawObject(g, o, null, 0);
     }
   }
-  function terrain(ctx, cam) {
+  // Os dois cenários compartilham a mesma reserva de blocos. Na troca, a
+  // imagem do terreno antigo sai da memória antes de desenhar a nova área.
+  let painter;
+  function terrain(ctx, cam, paint = buildTile) {
+    if (painter !== paint) {
+      cache.clear();
+      painter = paint;
+    }
     const x0 = floor(cam.x / tileSize),
       x1 = floor((cam.x + cam.w) / tileSize),
       y0 = floor(cam.y / tileSize),
       y1 = floor((cam.y + cam.h) / tileSize);
     const limit = max(20, (x1 - x0 + 2) * (y1 - y0 + 2));
-    for (let y = y0; y <= y1; y++)
-      for (let x = x0; x <= x1; x++) {
-        const key = y * 32 + x,
-          left = x * tileSize - 1,
-          top = y * tileSize - 1;
-        let tile = cache.get(key);
-        if (tile) cache.delete(key);
-        else {
-          if (cache.size >= limit) {
-            const oldest = cache.keys().next().value;
-            tile = cache.get(oldest);
-            cache.delete(oldest);
-          } else {
-            tile = document.createElement('canvas');
-            tile.width = tile.height = tileSize + 2;
-          }
-          buildTile(tile, left, top);
+    function get(x, y) {
+      const key = y * 32 + x;
+      let tile = cache.get(key);
+      if (tile) cache.delete(key);
+      else {
+        if (cache.size >= limit) {
+          const oldest = cache.keys().next().value;
+          tile = cache.get(oldest);
+          cache.delete(oldest);
+        } else {
+          tile = document.createElement('canvas');
+          tile.width = tile.height = tileSize + 2;
         }
-        cache.set(key, tile);
-        ctx.drawImage(tile, left, top);
+        paint(tile, x * tileSize - 1, y * tileSize - 1);
+      }
+      cache.set(key, tile);
+      return tile;
+    }
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) ctx.drawImage(get(x, y), x * tileSize - 1, y * tileSize - 1);
+    // A mata combina quatro texturas. Antecipamos só um bloco por quadro
+    // ao chegar perto de uma borda, para não compor uma fileira de uma vez.
+    if (paint === buildTile) return;
+    const fromX = x0 - Number(x0 > 0 && cam.x - x0 * tileSize < 72);
+    const toX = x1 + Number((x1 + 1) * tileSize - cam.x - cam.w < 72);
+    const fromY = y0 - Number(y0 > 0 && cam.y - y0 * tileSize < 72);
+    const toY = y1 + Number((y1 + 1) * tileSize - cam.y - cam.h < 72);
+    if ((toX - fromX + 1) * (toY - fromY + 1) > limit) return;
+    for (let y = fromY; y <= toY; y++)
+      for (let x = fromX; x <= toX; x++) {
+        if (!cache.has(y * 32 + x)) {
+          get(x, y);
+          return;
+        }
       }
   }
   function drawCoast(ctx, cam, t) {
@@ -480,6 +501,7 @@ const praia = (() => {
     woods,
     walkable,
     prepare,
+    terrain,
     drawObject,
     drawCoast,
     detailsAt,

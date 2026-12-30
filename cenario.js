@@ -37,8 +37,8 @@ const cenarioPraia = (() => {
   const range = (a, b) => a + (b - a) * rand();
   const choose = (a) => a[floor(rand() * a.length)];
 
-  function montar(imagens, { point, woods, width, scale }, reserved) {
-    seed = 10401;
+  function colecao(imagens, { point, woods, width }, extras = {}) {
+    const raizes = { ...arvores, ...extras };
     const props = [],
       cols = Array.from({ length: Math.ceil(width / 128) }, () => []);
     function block(x, y, rx, ry) {
@@ -58,9 +58,9 @@ const cenarioPraia = (() => {
       // Conserva a proporção. Nenhuma peça é esticada além da própria resolução.
       const w = min(round(size), image.width),
         h = round((w * image.height) / image.width);
-      const tree = Object.hasOwn(arvores, sprite),
+      const tree = Object.hasOwn(raizes, sprite),
         rock = pedras.includes(sprite);
-      const ax = arvores[sprite] ?? 0.5,
+      const ax = raizes[sprite] ?? 0.5,
         ay = tree ? 0.96 : rock ? 0.87 : sprite === 'fonte' ? 1 : 0.9;
       const left = round(x - (flip ? 1 - ax : ax) * w),
         top = round(y - ay * h);
@@ -91,6 +91,12 @@ const cenarioPraia = (() => {
       return obj;
     }
 
+    return { props, add, block, blocked };
+  }
+
+  function montar(imagens, { point, woods, width, scale }, reserved) {
+    seed = 10401;
+    const { props, add, blocked } = colecao(imagens, { point, woods, width });
     // A mata se abre no centro. A nascente substitui um trecho da borda oeste.
     const verge = (x) => woods(x * scale) / scale;
     for (let row = 0; row < 4; row++) {
@@ -287,5 +293,5 @@ const cenarioPraia = (() => {
     }
     return { props, patches, blocked };
   }
-  return { arquivos, itens, montar };
+  return { arquivos, itens, montar, colecao };
 })();

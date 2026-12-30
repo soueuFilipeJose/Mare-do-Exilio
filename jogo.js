@@ -36,7 +36,9 @@
       img.onerror = fail;
       img.src = 'assets/' + src;
     });
-  const storageKey = 'mare.exilio.praia-sul.1',
+  // O link de teste tem seu próprio progresso, sem substituir a partida da praia.
+  const previewForest = new URLSearchParams(location.search).get('cenario') === '2';
+  const storageKey = previewForest ? 'mare.exilio.mata.teste.1' : 'mare.exilio.praia-sul.1',
     initial = () => ({
       wood: [],
       flint: false,
@@ -45,8 +47,16 @@
       plume: false,
       end: false,
       water: false,
+      area: 'praia-sul',
+      ribbon: false,
+      crossed: false,
+      spring: false,
+      met: false,
+      bandage: false,
+      helped: false,
     });
-  let state = initial(),
+  let map = praia,
+    state = initial(),
     hero = { ...praia.spawn, action: 0, frame: 0 },
     clock = 0,
     uiTime = 0,
@@ -106,7 +116,11 @@
     }
     return nearest;
   }
+  const sites = mata.places,
+    sitesBefore = Object.values(sites),
+    sitesAfter = sitesBefore.filter((o) => o !== sites.ataduras);
   function active() {
+    if (map === mata) return state.bandage ? sitesAfter : sitesBefore;
     return [
       ...(count() < 3 ? woodLeft() : []),
       ...(state.flint ? [] : [bag]),
@@ -118,25 +132,108 @@
     ];
   }
   function goal() {
+    if (map === mata) {
+      if (state.helped) return ['Posto seguro · Explore a mata', '', null];
+      if (state.bandage)
+        return [state.met ? 'Leve as ataduras à vigia' : 'Leve a bolsa ao posto', '', sites.guarda];
+      if (state.met) return ['Busque a bolsa a leste', '', sites.ataduras];
+      if (!state.crossed) {
+        if (!state.ribbon) return ['Examine o laço vermelho', '', sites.laço];
+        return ['Atravesse a ponte e veja o sinal', '', sites.ponte];
+      }
+      return ['Encontre a vigia no posto', '', sites.guarda];
+    }
     if (count() < 3) return ['Recolha lenha na praia', count() + ' / 3', closest(woodLeft())];
     if (!state.flint) return ['Procure a bolsa junto às rochas', '', bag];
     if (!state.fire) return ['Acenda a fogueira', '', camp];
     if (!state.plume) return ['Siga as pegadas na areia', '', plume];
     if (!state.end) return ['Vá até a entrada da mata', '', trail];
-    return ['Praia explorada', '', null];
+    return ['Entrar na Mata das Vigias', '', trail];
   }
   function updateHUD() {
     const [label, n] = goal();
     $('goal').textContent = label;
     $('count').textContent = n;
-    $('when').textContent = state.fire ? 'Dia 3 · Alvorada' : 'Dia 1 · Manhã';
+    const name = map === mata ? 'Mata das Vigias' : 'Praia do Sul';
+    $('game').dataset.scene = state.area;
+    $('profile').querySelector('strong').textContent = name;
+    document.title = 'Maré do Exílio • ' + name;
+    screen.setAttribute(
+      'aria-label',
+      name + '. Use as setas, WASD ou toque para caminhar. E para interagir.',
+    );
+    trail.action = state.end ? 'Entrar na mata' : 'Olhar a trilha';
+    $('when').textContent = state.end
+      ? 'Dia 3 · Manhã'
+      : state.fire
+        ? 'Dia 3 · Alvorada'
+        : 'Dia 1 · Manhã';
   }
   function save() {
+    if (mode === 'loading') return;
     try {
       localStorage.setItem(storageKey, JSON.stringify({ ...state, x: hero.x, y: hero.y, d: hero.d }));
     } catch {}
   }
-  function restore() {
+  let forestReady;
+  function loadForest() {
+    if (!forestReady) {
+      forestReady = Promise.all(mata.arquivos.map((file) => load(file.split('.')[0], 'mata/' + file)))
+        .then(() => mata.prepare(images, ctx))
+        .catch((err) => {
+          forestReady = null;
+          throw err;
+        });
+    }
+    return forestReady;
+  }
+  function setMap(next) {
+    if (next !== map || !grid) {
+      map = next;
+      buildRoutes();
+    }
+    state.area = map === mata ? 'mata' : 'praia-sul';
+    steps.length = 0;
+    near = null;
+    $('act').hidden = $('marker').hidden = $('notice').hidden = true;
+    showUntil = 0;
+  }
+  async function travel(next) {
+    transition('loading');
+    if (next === mata) {
+      $('loading').hidden = false;
+      try {
+        await loadForest();
+      } catch (err) {
+        console.error(err);
+        transition('play');
+        notice('Falha ao abrir a mata. Tente de novo na trilha.');
+        return;
+      } finally {
+        $('loading').hidden = true;
+      }
+    }
+    setMap(next);
+    Object.assign(hero, map === mata ? mata.spawn : { ...praia.point(757, 190), d: 0 });
+    updateHUD();
+    resize();
+    transition('play');
+    save();
+    draw();
+  }
+  function forestTest() {
+    return {
+      ...initial(),
+      wood: [0, 1, 2],
+      flint: true,
+      fire: true,
+      plume: true,
+      end: true,
+      area: 'mata',
+      ...mata.spawn,
+    };
+  }
+  async function restore() {
     try {
       const s = JSON.parse(localStorage.getItem(storageKey));
       if (
@@ -149,24 +246,33 @@
         s.d < 8
       ) {
         Object.assign(state, s);
-        // Um arquivo antigo pode deixar o exilado sobre uma pedra nova.
-        let pos = s;
-        if (!roomy(s.x, s.y)) {
-          let best = Infinity;
-          pos = praia.spawn;
-          for (let i = 0; i < grid.length; i++) {
-            if (!grid[i]) continue;
-            const p = nodePos(i),
-              d = dist(p, s);
-            if (d < best) {
-              best = d;
-              pos = p;
-            }
-          }
-        }
-        Object.assign(hero, { x: pos.x, y: pos.y, d: s.d });
       }
     } catch {}
+    if (previewForest) {
+      if (state.x === undefined) state = forestTest();
+      else if (state.area !== 'mata') Object.assign(state, { area: 'mata', ...mata.spawn });
+    }
+    if (state.area === 'mata') await loadForest();
+    setMap(state.area === 'mata' ? mata : praia);
+    if (state.x !== undefined) {
+      const s = state;
+      // Um arquivo antigo pode deixar o exilado sobre uma pedra nova.
+      let pos = s;
+      if (!roomy(s.x, s.y)) {
+        let best = Infinity;
+        pos = map.spawn;
+        for (let i = 0; i < grid.length; i++) {
+          if (!grid[i]) continue;
+          const p = nodePos(i),
+            d = dist(p, s);
+          if (d < best) {
+            best = d;
+            pos = p;
+          }
+        }
+      }
+      Object.assign(hero, { x: pos.x, y: pos.y, d: s.d });
+    }
     updateHUD();
   }
   function notice(msg) {
@@ -230,6 +336,7 @@
     osc.stop(now + duration);
   }
   function walkable(x, y) {
+    if (map === mata) return mata.walkable(x, y);
     if (!praia.walkable(x, y)) return false;
     if (((x - camp.x) / 48) ** 2 + ((y - camp.y) / 23) ** 2 < 1) return false;
     return true;
@@ -253,19 +360,18 @@
     }
     return true;
   }
-  // Um quadro de navegação reutilizável cobre toda a praia. O toque no terreno
-  // continua livre. A seta de orientação percorre no máximo um trecho visível.
-  const routeCell = 16,
-    columns = Math.ceil(praia.width / routeCell),
-    rows = Math.ceil(praia.height / routeCell);
-  const grid = new Uint8Array(columns * rows);
+  // A área atual determina o tamanho da grade e as oito direções de cada célula.
+  const routeCell = 16;
+  let columns, grid, offsets, links, queue, from;
   const nodePos = (id) => ({ x: (id % columns) * routeCell, y: floor(id / columns) * routeCell });
-  // O terreno é fixo. As oito conexões de cada célula ocupam um byte.
-  const offsets = [-columns, 1, columns, -1, -columns + 1, -columns - 1, columns + 1, columns - 1];
-  const links = new Uint8Array(grid.length);
-  const queue = new Int32Array(grid.length),
-    from = new Int32Array(grid.length);
   function buildRoutes() {
+    columns = Math.ceil(map.width / routeCell);
+    const rows = Math.ceil(map.height / routeCell);
+    grid = new Uint8Array(columns * rows);
+    offsets = [-columns, 1, columns, -1, -columns + 1, -columns - 1, columns + 1, columns - 1];
+    links = new Uint8Array(grid.length);
+    queue = new Int32Array(grid.length);
+    from = new Int32Array(grid.length);
     for (let i = 0; i < grid.length; i++) {
       grid[i] = roomy((i % columns) * routeCell, floor(i / columns) * routeCell) ? 1 : 0;
     }
@@ -349,8 +455,8 @@
     path = [];
     target = obj;
     if (!obj) {
-      x = clamp(x, 54, praia.width - 54);
-      y = clamp(y, praia.woods(x), praia.tide(x) + 42);
+      x = clamp(x, 54, map.width - 54);
+      y = map === praia ? clamp(y, praia.woods(x), praia.tide(x) + 42) : clamp(y, 54, map.height - 54);
     }
     path = route({ x, y });
     if (guide) {
@@ -402,10 +508,87 @@
     const [person, phrase] = story.shift();
     $('speakerName').textContent = person;
     $('phrase').textContent = phrase;
-    $('face').hidden = person !== 'Exilado';
+    $('face').hidden = person !== 'Exilado' && person !== 'Vigia';
+    const portrait = person === 'Vigia' ? 'assets/mata/rosto-vigia.png' : 'assets/rosto.png';
+    if ($('face').getAttribute('src') !== portrait) $('face').src = portrait;
     $('next').textContent = story.length ? 'Continuar  ▸' : 'Fechar  ◆';
   }
 
+  function exploreForest(o) {
+    switch (o.id) {
+      case 'saida':
+        return travel(praia);
+      case 'laço':
+        state.ribbon = true;
+        say([
+          [
+            'Exilado',
+            'O mesmo fio da pena. Na tábua da esquerda talharam uma gota. Na outra, uma torre. A ponte fica a leste.',
+          ],
+        ]);
+        break;
+      case 'nascente':
+        state.spring = true;
+        say([['Exilado', 'A água some por baixo da rocha. Deve alimentar a cachoeira da praia.']]);
+        break;
+      case 'ponte':
+        state.crossed = true;
+        say([
+          [
+            'Exilado',
+            state.helped
+              ? 'A fita está de volta no lugar. Daqui dá para ver o telhado do posto.'
+              : 'O laço está rasgado. Há marcas de sangue indo para oeste, na direção do posto.',
+          ],
+        ]);
+        break;
+      case 'ataduras':
+        state.bandage = true;
+        effect(820);
+        say([
+          [
+            'Exilado',
+            state.met
+              ? 'Aqui estão as ataduras. Preciso voltar ao posto.'
+              : 'Ataduras limpas, embrulhadas em tecido encerado. Tem uma folha de bronze no fecho, igual à das placas.',
+          ],
+        ]);
+        break;
+      case 'guarda':
+        state.met = true;
+        if (state.helped) {
+          say([
+            ['Vigia', 'O posto está seguro. Se quiser voltar à praia, cruze a ponte e siga para o sul.'],
+          ]);
+        } else if (state.bandage) {
+          state.helped = true;
+          effect(660, 0.45);
+          say(
+            [
+              ['Vigia', 'Minha bolsa! Segure a ponta desta faixa enquanto aperto o nó.'],
+              ['Exilado', 'Foi você que deixou lenha perto do meu fogo?'],
+              [
+                'Vigia',
+                'Foi. Ainda bem que você viu o fio vermelho. A última vez que eu cantei, ninguém voltou.',
+              ],
+            ],
+            () => show('end'),
+          );
+        } else {
+          say([
+            ['Vigia', 'Devagar. Você trouxe alguém com você?'],
+            ['Exilado', 'Só a pena com o fio vermelho. Seu braço está sangrando.'],
+            [
+              'Vigia',
+              'Perdi a bolsa de ataduras na clareira a leste. Pode buscá-la? Preciso vigiar a ponte.',
+            ],
+          ]);
+        }
+        break;
+    }
+    updateHUD();
+    save();
+  }
   function interact(o = near) {
     if (mode !== 'play') return;
     if (!o) {
@@ -417,6 +600,7 @@
     $('act').hidden = true;
     $('notice').hidden = true;
     if (dist(o, hero) > 8) hero.d = direction(o.x - hero.x, o.y - hero.y);
+    if (map === mata) return exploreForest(o);
     if (o.index !== undefined) {
       if (state.wood.includes(o.index)) return;
       state.wood.push(o.index);
@@ -466,7 +650,14 @@
           break;
         case 'fogo':
           if (state.fire) {
-            say([['Exilado', 'Ainda há brasa. Durante a noite, alguém empilhou mais lenha aqui.']]);
+            say([
+              [
+                'Exilado',
+                state.end
+                  ? 'Cobriram as brasas com areia.'
+                  : 'Ainda há brasa. Durante a noite, alguém empilhou mais lenha aqui.',
+              ],
+            ]);
             break;
           }
           if (count() < 3 || !state.flint) {
@@ -500,15 +691,7 @@
           ]);
           break;
         case 'trilha':
-          if (state.end) {
-            say([
-              [
-                'Na entrada da mata',
-                'As vozes seguem pela mata. O caminho da aldeia fica para o próximo capítulo.',
-              ],
-            ]);
-            break;
-          }
+          if (state.end) return travel(mata);
           if (!state.plume) {
             say([
               [
@@ -533,9 +716,12 @@
                 'Sentinela élfica',
                 'Você também ouviu o canto? É o aviso das vigias. Ela encontrou nossa aldeia.',
               ],
-              ['Sentinela élfica', 'Se quiser viver, apague aquela fogueira e venha comigo.'],
+              [
+                'Sentinela élfica',
+                'Já apagamos o fogo na praia. Siga os laços vermelhos até o posto. Vou cobrir a trilha.',
+              ],
             ],
-            () => show('end'),
+            () => travel(mata),
           );
           break;
       }
@@ -572,6 +758,7 @@
     };
     if (view === 'menu') {
       top('Maré do Exílio', 'Jogo pausado');
+      if (previewForest) words('Teste do cenário 2 · Progresso separado');
       btn('Continuar', resume, 'primary');
       btn('Diário e inventário', () => show('journal'));
       btn('Ver personagem', () => show('preview'));
@@ -590,15 +777,17 @@
       btn('Recomeçar', () => show('reset'), 'plain');
     } else if (view === 'reset') {
       top('Voltar ao início?');
-      words('O progresso desta partida será apagado neste navegador.');
+      words(
+        previewForest
+          ? 'Apenas o progresso do teste da mata será apagado. A partida principal fica intacta.'
+          : 'O progresso desta partida será apagado neste navegador.',
+      );
       btn('Manter partida', resume, 'primary');
-      btn('Recomeçar na praia', () => {
-        state = initial();
-        Object.assign(hero, praia.spawn);
+      btn(previewForest ? 'Recomeçar na mata' : 'Recomeçar na praia', () => {
+        state = previewForest ? forestTest() : initial();
+        setMap(previewForest ? mata : praia);
+        Object.assign(hero, map.spawn);
         clock = 0;
-        near = null;
-        $('act').hidden = true;
-        steps.length = 0;
         updateHUD();
         save();
         resume();
@@ -619,11 +808,21 @@
     } else if (view === 'journal') {
       top('Diário do exilado', $('when').textContent);
       words(
-        state.end
-          ? 'Havia uma aldeia do outro lado da mata. E alguém à caça das elfas.'
-          : state.fire
-            ? 'Na terceira manhã ouvi um canto na mata. Encontrei pegadas descalças entre a fogueira e as dunas.'
-            : 'Me jogaram na água perto da praia. Quando consegui ficar de pé, o barco já ia longe. Preciso de três feixes de lenha seca e da pederneira que deixei na bolsa.',
+        state.helped
+          ? 'A vigia do posto está a salvo. Foi ela quem deixou lenha para mim na praia.'
+          : state.bandage
+            ? 'Encontrei a bolsa de ataduras. O posto da vigia fica a oeste da clareira.'
+            : state.met
+              ? 'A vigia está ferida. A bolsa de ataduras ficou na clareira a leste do posto.'
+              : state.crossed
+                ? 'Vi sangue no marco do outro lado da ponte. As marcas seguem para oeste.'
+                : state.ribbon
+                  ? 'A trilha do posto segue para leste, depois cruza o riacho. O outro caminho leva à nascente.'
+                  : state.end
+                    ? 'Uma sentinela me mostrou a trilha. Os laços vermelhos indicam o caminho até o posto das vigias.'
+                    : state.fire
+                      ? 'Na terceira manhã ouvi um canto na mata. Encontrei pegadas descalças entre a fogueira e as dunas.'
+                      : 'Me jogaram na água perto da praia. Quando consegui ficar de pé, o barco já ia longe. Preciso de três feixes de lenha seca e da pederneira que deixei na bolsa.',
       );
       words('Inventário', '', 'h2');
       const item = (n, title) => {
@@ -634,13 +833,21 @@
       if (!state.fire) {
         item(0, 'Lenha seca  ·  ' + count() + ' / 3');
         if (state.flint) item(4, 'Pederneira');
-      } else item(4, 'Pederneira  ·  Fogueira acesa');
+      } else item(4, state.end ? 'Pederneira' : 'Pederneira  ·  Fogueira acesa');
+      if (state.bandage && !state.helped) item(5, 'Bolsa de ataduras');
+      if (state.spring) words('A nascente na mata alimenta a cachoeira da praia.');
       if (state.note) item(2, 'Ordem de exílio');
       if (state.plume) item(3, 'Pena com fio vermelho');
       if (state.water) words('Encontrei água doce no riacho.');
       if (state.note) words('“Se ouvir alguém cantando, apague o fogo.”');
       words(goal()[0], 'objective');
-      btn('Voltar à praia', resume, 'primary');
+      if (map === mata)
+        btn('Caminhar até a saída para a praia', () => {
+          resume();
+          const o = sites.saida;
+          navigate(o.x, o.y, o);
+        });
+      btn('Voltar ao jogo', resume, 'primary');
     } else if (view === 'preview') {
       top('O exilado', '22 anos · Humano');
       const wrap = words('', 'preview', 'div'),
@@ -672,13 +879,13 @@
         ),
       );
       update();
-      btn('Voltar à praia', resume, 'primary');
+      btn('Voltar ao jogo', resume, 'primary');
     } else if (view === 'end') {
-      top('Na entrada da mata', 'Fim da demonstração');
+      top('Posto das Vigias', 'Mata das Vigias · Dia 3');
       words(
-        'No terceiro dia de exílio, encontrei a primeira habitante da ilha. Quem será que as elfas tanto temem?',
+        'A vigia enfaixou o braço. Antes de retomar a guarda, amarrou um fio vermelho na minha mochila.',
       );
-      if (!state.note) words('Ainda há uma garrafa com uma carta na beira do mar.');
+      if (!state.spring) words('Ainda posso seguir a trilha da nascente, a oeste do primeiro laço.');
       btn('Continuar explorando', resume, 'primary');
       btn('Recomeçar', () => show('reset'));
     }
@@ -797,6 +1004,7 @@
       y = cam.y + (cam.h * e.clientY) / innerHeight;
     let obj = active().find(
       (o) =>
+        (o.lift && abs(x - o.x) < 46 && y > o.y - o.lift - 20 && y < o.y + 16) ||
         hypot(x - o.x, y - o.y + (o.w ? o.w * 0.34 : 10)) < (o.radius || Math.max(52, o.w * 0.57)) ||
         (o === trail && abs(x - o.x) < 92 && y < 457),
     );
@@ -815,6 +1023,10 @@
     return (round((Math.atan2(x, y) * 4) / PI) + 8) % 8;
   }
   function footfall(dx, dy) {
+    if (map === mata) {
+      effect(mata.deck(hero.x, hero.y) ? 168 : 94, 0.072, 0.035);
+      return;
+    }
     let f = hero.frame < 12 ? -1 : 1;
     steps.push({
       x: hero.x + dy * f * 6,
@@ -839,12 +1051,13 @@
     }
     if (mode === 'story') {
       clock += dt;
+      if (map === mata) follow(dt);
       return;
     }
     if (mode !== 'play') return;
     clock += dt;
     if (surf && enabled) {
-      const coast = clamp((hero.y - 440) / 1890, 0, 1);
+      const coast = map === mata ? 0 : clamp((hero.y - 440) / 1890, 0, 1);
       surf.gain.value =
         (0.008 + coast * coast * 0.055) *
         (0.77 - 0.24 * sin(clock * 1.03) + 0.14 * sin(clock * 0.59) ** 2);
@@ -929,7 +1142,14 @@
         y = ((o.y - cam.y) * innerHeight) / cam.h;
       const blockedByHUD =
         y < (innerWidth < 680 || innerHeight < 540 ? 112 : 163) && x < (innerWidth < 680 ? 230 : 360);
-      if (x < 22 || x > innerWidth - 22 || y < 40 || y > innerHeight - 36 || blockedByHUD) {
+      if (
+        x < 22 ||
+        x > innerWidth - 22 ||
+        y < 40 ||
+        (o.lift && y - (o.lift * innerHeight) / cam.h < 16) ||
+        y > innerHeight - 36 ||
+        blockedByHUD
+      ) {
         const mx = clamp(x, 32, innerWidth - 32),
           my = clamp(
             y,
@@ -946,18 +1166,22 @@
     if (marker.hidden === showMarker) marker.hidden = !showMarker;
   }
   function follow(dt) {
-    const tx = clamp(hero.x - cam.w * 0.5, 0, praia.width - cam.w);
-    const ty = clamp(hero.y - cam.anchor, 0, praia.height - cam.h);
+    const tx = clamp(hero.x - cam.w * 0.5, 0, map.width - cam.w);
+    // Ao chegar ao posto, mostre a arquitetura acima da vigia. Durante a
+    // conversa, a câmera abre espaço para a caixa de texto na parte inferior.
+    const look =
+      map === mata && mode === 'play'
+        ? clamp((1580 - hero.x) / 360, 0, 1) * clamp((1160 - hero.y) / 260, 0, 1)
+        : 0;
+    const anchor = cam.anchor + look * (cam.h * 0.792 - cam.anchor);
+    const ty = clamp(hero.y - anchor, 0, map.height - cam.h);
     const k = dt ? 1 - Math.exp(-8.6 * dt) : 1;
     cam.x += (tx - cam.x) * k;
     cam.y += (ty - cam.y) * k;
   }
   function resize() {
     const ratio = innerWidth / innerHeight;
-    const h = min(
-      praia.width / ratio,
-      ratio < 0.69 ? 952 : ratio >= 1.9 && innerHeight < 540 ? 736 : 804,
-    );
+    const h = min(map.width / ratio, ratio < 0.69 ? 952 : ratio >= 1.9 && innerHeight < 540 ? 736 : 804);
     cam = { w: h * ratio, h, anchor: min(442, h * 0.58), x: 0, y: 0 };
     // Um pixel do mapa por pixel do Canvas. O navegador ajusta a superfície à tela.
     screen.width = round(cam.w);
@@ -1029,15 +1253,15 @@
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(images[cenarioPraia.itens[icon]], x - w / 2, top, w, w);
     ctx.restore();
-    if (o === camp && state.fire) fire();
+    if (o === camp && state.fire && !state.end) fire();
   }
   // Os indicadores seguem os objetos sem emitir luz.
   function hint(o, focus) {
     if (o === near || (o === source && !focus) || (o === trail && !focus)) return;
-    const y = o.y - (o.w ? o.w * (o.icon === 0 ? 0.44 : 0.61) : 24) - 9;
+    const y = o.y - (o.lift || (o.w ? o.w * (o.icon === 0 ? 0.44 : 0.61) : 24)) - 9;
     const x = o.x;
     if (x < cam.x - 6 || x > cam.x + cam.w + 6 || y < cam.y || y > cam.y + cam.h + 6) return;
-    if (!focus && (!o.w || dist(hero, o) > 420 || o === camp)) return;
+    if (!focus && ((!o.w && !o.lift) || dist(hero, o) > 420 || o === camp)) return;
     const size = clamp(cam.w / innerWidth, 0.72, 1.6);
     ctx.save();
     ctx.translate(round(x), round(y));
@@ -1069,7 +1293,7 @@
   let lastPose = -1;
   function renderHero() {
     const { x, y, d, frame, action } = hero;
-    const wet = y - praia.wetLine(x, clock),
+    const wet = map === mata ? -30 : y - praia.wetLine(x, clock),
       w = 123,
       h = (w * 176) / 144;
     const src = images[action],
@@ -1153,9 +1377,7 @@
       }
     }
   }
-  function draw() {
-    const t = clock;
-    ctx.setTransform(1, 0, 0, 1, -round(cam.x), -round(cam.y));
+  function drawBeach(t) {
     const scenery = praia.drawCoast(ctx, cam, t);
     if (
       cam.y + cam.h > praia.spawn.y - 10 &&
@@ -1182,6 +1404,12 @@
         }
       } else print(s.x, s.y, s.a, 0.27 * (1 - age / 9));
     }
+    return scenery;
+  }
+  function draw() {
+    const t = clock;
+    ctx.setTransform(1, 0, 0, 1, -round(cam.x), -round(cam.y));
+    const scenery = map === praia ? drawBeach(t) : mata.draw(ctx, cam, t);
     if (path.length) {
       const { x, y } = path.at(-1);
       ctx.lineWidth = 2;
@@ -1191,19 +1419,23 @@
       ctx.stroke();
     }
     const interactions = active(),
-      objects = interactions.slice(),
+      objects = map === praia ? interactions.slice() : [],
       focus = goal()[2];
-    if (state.flint) objects.push(bag);
-    if (count() >= 3) objects.push(...woodLeft());
+    if (map === praia && state.flint) objects.push(bag);
+    if (map === praia && count() >= 3) objects.push(...woodLeft());
     objects.push(hero, ...scenery);
     objects.sort((a, b) => a.y - b.y);
     for (const o of objects) {
       if (o === hero) renderHero();
-      else if (o.sprite) praia.drawObject(ctx, o, hero, t);
+      else if (o.sprite === 'bolsa' && map === mata && state.bandage) continue;
+      else if (o.sprite === 'vigia') {
+        const h = o.h + sin(t * 2.46) * 1.2;
+        ctx.drawImage(o.image, o.left, o.y - h, o.w, h);
+      } else if (o.sprite) praia.drawObject(ctx, o, hero, t);
       else drawItem(o);
     }
-    praia.weather(ctx, cam, t);
-    if (state.fire) {
+    map.weather(ctx, cam, t);
+    if (map === praia && state.fire) {
       ctx.fillStyle = '#71695814';
       ctx.fillRect(cam.x, cam.y, cam.w, cam.h);
     }
@@ -1233,12 +1465,11 @@
     ...cenarioPraia.arquivos.map((name) => load(name, 'praia/' + name + '.png')),
     ...acts.map((name, i) => load(i, name.toLowerCase() + '.png')),
   ])
-    .then(() => {
+    .then(async () => {
       praia.prepare(images, ctx, [...wood, bag, camp, bottle, plume, trail, source, praia.spawn]);
       makeIcons();
-      buildRoutes();
       trailMarks();
-      restore();
+      await restore();
       resize();
       transition('play');
       $('loading').hidden = true;

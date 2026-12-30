@@ -728,3 +728,26 @@ h1 {
   width: 38px;
   height: 38px;
 }
+
+[data-scene='mata'] #hud {
+  --gold: #f1d6a4;
+  --plate: linear-gradient(115deg, #1c362ffc, #142c28ee);
+}
+[data-scene='mata'] .medallion {
+  background: radial-gradient(ellipse at 40% 48%, #8d9d68, #375e4d 68%, #19332a 69%);
+}
+[data-scene='mata'] #quest {
+  background: linear-gradient(90deg, #102d28f5, #142e29e6 86%, #142e2900);
+}
+[data-scene='mata'] .shade {
+  background: radial-gradient(ellipse, transparent 52%, #061f224f);
+}
+@media (max-width: 355px) {
+  [data-scene='mata'] .area strong {
+    font-size: 12px;
+  }
+  [data-scene='mata'] .area {
+    padding-right: 12px;
+    padding-left: 22px;
+  }
+}

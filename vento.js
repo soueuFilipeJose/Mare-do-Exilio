@@ -47,6 +47,8 @@ const vento = (() => {
     palmeira: [1.76, 0.056],
     bosque: [1.27, 0.013],
     figueira: [1.39, 0.014],
+    gameleira: [1.18, 0.009],
+    heliconia: [2.48, 0.051],
     uvaia: [1.64, 0.021],
     capim: [3.85, 0.177],
     palha: [4.1, 0.151],

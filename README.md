@@ -1,16 +1,24 @@
 # Maré do Exílio
 
-**Demonstração • Praia do Sul**
+**Demonstração • Praia do Sul e Mata das Vigias**
 
 Deixaram você numa ilha deserta. A ordem de exílio dizia isso com todas as letras. Então quem deixou marcas de balde na pedra da cachoeira?
 
-[**Jogar no navegador**](https://soueufilipejose.github.io/Mare-do-Exilio/) · [Baixar o projeto](https://github.com/soueuFilipeJose/Mare-do-Exilio/archive/refs/heads/main.zip)
+[**Jogar no navegador**](https://soueufilipejose.github.io/Mare-do-Exilio/) · [Testar o cenário 2](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2) · [Baixar o projeto](https://github.com/soueuFilipeJose/Mare-do-Exilio/archive/refs/heads/main.zip)
 
 ![O exilado em repouso, caminhada e corrida](assets/exilado.gif)
 
 ## Primeira partida
 
-O exilado começa na beira do mar. Recolha três feixes de lenha entre os oito espalhados pela praia e procure a bolsa perto das rochas. O abrigo fica a leste. Depois das primeiras noites, siga as pegadas até a mata. A trama e o título são provisórios.
+O exilado começa na beira do mar. Recolha três feixes de lenha entre os oito espalhados pela praia e procure a bolsa perto das rochas. O abrigo fica a leste. Depois das primeiras noites, siga as pegadas até a mata. Se você terminou a versão anterior, interaja de novo com a trilha ao norte da praia.
+
+## Cenário 2 • Mata das Vigias
+
+O laço vermelho marca a bifurcação. A trilha da esquerda leva à nascente e a da direita segue para a ponte. Do outro lado do riacho, procure a vigia ferida no posto a oeste. Para voltar à praia, interaja com a placa no extremo sul ou escolha **Caminhar até a saída para a praia** no diário.
+
+O link de teste com `?cenario=2` começa na mata e usa um salvamento separado. Para continuar a partida principal, use o link **Jogar no navegador**. A história e o título são provisórios.
+
+## Controles
 
 | Ação | Teclado | Toque ou mouse |
 | --- | --- | --- |
@@ -45,6 +53,7 @@ Após extrair o ZIP, abra `index.html` com a pasta `assets` ao lado. Também é 
 - `assets/praia/areia.png` é a textura de 640 × 640 da praia. Ela se repete nas duas direções. As árvores, pedras, plantas, madeiras, conchas e peças interativas ficam em PNGs separados na [pasta da praia](assets/praia).
 - `cenario.js` distribui as peças, ajusta as proporções e gera as colisões. Em `add('graveto', 682, 752, 40)`, os dois primeiros números indicam a posição na grade e o último define a largura em pixels do mundo. A altura acompanha a proporção do arquivo. Ao trocar uma peça, mantenha a transparência e a posição da base.
 - `praia.js` define a área de 4.992 × 3.328 unidades, desenha o chão, as sombras, a vegetação e o mar animado. A grade de posições usa um passo de 3,25 unidades. Esse passo se aplica às coordenadas. Os objetos preservam sua resolução. A arte da Enseada do Véu continua em `assets/enseada.webp` para uso futuro.
+- `mata.js` define as trilhas, o riacho, a ponte, o posto e os pontos de interação do mapa de 3.456 × 3.456. As texturas WebP e os objetos PNG ficam em [assets/mata](assets/mata). O jogo carrega os recursos novos na primeira entrada na mata. Os dois mapas compartilham a função de composição de objetos e o cache de terreno.
 - `vento.js` controla o ritmo e a flexibilidade das plantas em `profiles`. Para substituir um dos três modelos de coqueiro, ajuste também os contornos e os eixos das folhas em `palmas` e `troncos`. As coordenadas estão em pixels da imagem original.
 - `ondas.js` calcula a parte visível do mar. Pelo site, esse cálculo roda em um Web Worker. Ao abrir o arquivo localmente, o jogo executa a mesma simulação na página.
 - `jogo.js` contém a navegação, os controles, as interações e a lógica de exploração. As conexões entre células são calculadas ao carregar o cenário. As colisões ficam na base dos objetos, mesmo com as folhas em movimento.
