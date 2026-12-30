@@ -710,3 +710,24 @@ h1 {
   image-rendering: auto;
   flex-shrink: 0;
 }
+
+/* Tons da praia de abertura. As telas do restante do jogo mantêm o tema original. */
+[data-scene='praia-sul'] #world {
+  filter: saturate(0.73) brightness(0.97);
+}
+[data-scene='praia-sul'] #hud {
+  --gold: #e5d6ac;
+  --light: #f7f3e5;
+  --plate: linear-gradient(115deg, #223135f5, #1d3034ee);
+}
+[data-scene='praia-sul'] .medallion {
+  background: radial-gradient(ellipse at 42% 48%, #849b88, #476668 67%, #243337 68%);
+}
+[data-scene='praia-sul'] #marker {
+  color: #f9edcd;
+  background: #263939e8;
+  border: 1px solid #e4dbbc;
+  box-shadow: 0 1px 2px #19292766;
+  width: 38px;
+  height: 38px;
+}

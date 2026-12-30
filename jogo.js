@@ -18,7 +18,7 @@
       img.onerror = fail;
       img.src = 'assets/' + src;
     });
-  const storageKey = 'mare.exilio.demo.1',
+  const storageKey = 'mare.exilio.praia-sul.1',
     initial = () => ({
       wood: [],
       flint: false,
@@ -29,7 +29,7 @@
       water: false,
     });
   let state = initial(),
-    hero = { x: 641, y: 546, d: 1, action: 0, frame: 0 },
+    hero = { ...praia.spawn, action: 0, frame: 0 },
     clock = 0,
     uiTime = 0,
     oldTime = 0,
@@ -47,32 +47,43 @@
     tab = '',
     previewDir = 1,
     previewMode = 1;
-  const steps = [],
-    specks = [];
+  const steps = [];
   const idle = () => {
     hero.action = 0;
     hero.frame = 0;
   };
   const count = () => state.wood.length;
   const wood = [
-    { x: 430, y: 431 },
-    { x: 921, y: 640 },
-    { x: 1017, y: 371 },
-  ].map((obj, i) => ({ ...obj, id: 'lenha' + i, icon: 0, w: 65, action: 'Pegar lenha', index: i }));
-  const chest = { x: 265, y: 557, id: 'bau', icon: 5, w: 81, action: 'Abrir baú' };
-  const camp = { x: 764, y: 487, id: 'fogo', icon: 1, w: 98, action: 'Fogueira' };
-  const bottle = { x: 554, y: 711, id: 'carta', icon: 2, w: 49, action: 'Ler carta' };
-  const plume = { x: 970, y: 433, id: 'pena', icon: 3, w: 61, action: 'Pegar pena' };
-  const arch = { x: 1168, y: 235, id: 'arco', action: 'Examinar arco', radius: 96 };
-  const source = { x: 315, y: 265, id: 'fonte', action: 'Beber água', radius: 84 };
+    [708, 711],
+    [829, 604],
+    [975, 534],
+    [485, 506],
+    [332, 379],
+    [1335, 554],
+    [1192, 705],
+    [301, 653],
+  ].map(([x, y], i) => ({
+    ...praia.point(x, y),
+    id: 'lenha' + i,
+    icon: 0,
+    w: 104,
+    action: 'Pegar lenha',
+    index: i,
+  }));
+  const bag = { ...praia.point(1096, 544), id: 'bolsa', icon: 5, w: 84, action: 'Revistar bolsa' };
+  const camp = { ...praia.point(1262, 446), id: 'fogo', icon: 1, w: 120, action: 'Fogueira' };
+  const bottle = { ...praia.point(804, 757), id: 'carta', icon: 2, w: 57, action: 'Ler carta' };
+  const plume = { ...praia.point(948, 366), id: 'pena', icon: 3, w: 62, action: 'Pegar pena' };
+  const trail = { ...praia.point(757, 145), id: 'trilha', action: 'Olhar a trilha', radius: 103 };
+  const source = { ...praia.point(269, 302), id: 'fonte', action: 'Beber água', radius: 104 };
   const woodLeft = () => wood.filter((w) => !state.wood.includes(w.index));
   function active() {
     return [
-      ...woodLeft(),
-      ...(state.flint ? [] : [chest]),
+      ...(count() < 3 ? woodLeft() : []),
+      ...(state.flint ? [] : [bag]),
       ...(state.note ? [] : [bottle]),
       camp,
-      arch,
+      trail,
       source,
       ...(state.fire && !state.plume ? [plume] : []),
     ];
@@ -84,11 +95,11 @@
         count() + ' / 3',
         woodLeft().sort((a, b) => dist(a, hero) - dist(b, hero))[0],
       ];
-    if (!state.flint) return ['Procure o baú do naufrágio', '', chest];
+    if (!state.flint) return ['Procure a bolsa junto às rochas', '', bag];
     if (!state.fire) return ['Acenda a fogueira', '', camp];
-    if (!state.plume) return ['Siga o brilho azul', '', plume];
-    if (!state.end) return ['Investigue o arco élfico', '', arch];
-    return ['Enseada explorada', '', null];
+    if (!state.plume) return ['Siga as pegadas na areia', '', plume];
+    if (!state.end) return ['Vá até a entrada da mata', '', trail];
+    return ['Praia explorada', '', null];
   }
   function updateHUD() {
     const [label, n] = goal();
@@ -125,7 +136,7 @@
   }
   const music = new Audio('assets/mare.mp3');
   music.loop = true;
-  music.volume = 0.42;
+  music.volume = 0.13;
   let context,
     master,
     surf,
@@ -178,116 +189,119 @@
     osc.start();
     osc.stop(now + duration);
   }
-  // A costa e a vegetação têm contornos independentes do desenho dos sprites.
-  const forest = [
-    [80, 350],
-    [205, 312],
-    [300, 279],
-    [420, 306],
-    [535, 265],
-    [620, 282],
-    [750, 337],
-    [896, 282],
-    [996, 298],
-    [1096, 284],
-    [1121, 263],
-    [1127, 203],
-    [1210, 203],
-    [1226, 268],
-    [1263, 310],
-    [1380, 350],
-    [1430, 440],
-  ];
-  const tide = [
-    [80, 671],
-    [151, 654],
-    [262, 682],
-    [345, 710],
-    [417, 697],
-    [541, 758],
-    [694, 741],
-    [817, 783],
-    [926, 770],
-    [1000, 800],
-    [1108, 743],
-    [1220, 749],
-    [1360, 684],
-    [1430, 680],
-  ];
-  function at(line, x) {
-    for (let i = 1; i < line.length; i++) {
-      let a = line[i - 1],
-        b = line[i];
-      if (x <= b[0]) return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]);
-    }
-    return line.at(-1)[1];
-  }
   function walkable(x, y) {
-    if (!(x > 110 && x < 1410 && y >= at(forest, x) && y <= at(tide, x) + 17)) return false;
-    if (
-      (x < 204 && y < 618) ||
-      (x < 251 && y > 404 && y < 544) ||
-      (x < 272 && y > 469 && y < 501) ||
-      (x < 142 && y < 642)
-    )
-      return false;
-    if ((x > 1350 && y > 505 && y < 604) || (x > 1389 && y > 404 && y < 516)) return false;
-    if (((x - camp.x) / 44) ** 2 + ((y - camp.y) / 22) ** 2 < 1) return false;
-    if (((x - chest.x) / 35) ** 2 + ((y - chest.y) / 20) ** 2 < 1) return false;
+    if (!praia.walkable(x, y)) return false;
+    if (((x - camp.x) / 48) ** 2 + ((y - camp.y) / 23) ** 2 < 1) return false;
     return true;
+  }
+  function roomy(x, y) {
+    return (
+      walkable(x, y) &&
+      walkable(x + 5, y) &&
+      walkable(x - 5, y) &&
+      walkable(x, y + 5) &&
+      walkable(x, y - 5)
+    );
   }
   function clearPath(a, b) {
-    const steps = Math.ceil(dist(a, b) / 6);
-    for (let n = 1; n <= steps; n++)
-      if (!walkable(a.x + ((b.x - a.x) * n) / steps, a.y + ((b.y - a.y) * n) / steps)) return false;
+    const length = dist(a, b),
+      steps = Math.ceil(length / 4);
+    for (let n = 1; n <= steps; n++) {
+      const x = a.x + ((b.x - a.x) * n) / steps,
+        y = a.y + ((b.y - a.y) * n) / steps;
+      if (!(n <= 3 || n >= steps - 3 ? walkable(x, y) : roomy(x, y))) return false;
+    }
     return true;
   }
-  // Caminho por toque. O ponto mais próximo acessível permite tocar nos próprios objetos.
-  function navigate(x, y, obj = null) {
+  // Um quadro de navegação reutilizável cobre toda a praia. O toque no terreno
+  // continua livre. A seta de orientação percorre no máximo um trecho visível.
+  const routeCell = 16,
+    columns = Math.ceil(praia.width / routeCell),
+    rows = Math.ceil(praia.height / routeCell);
+  const grid = new Uint8Array(columns * rows);
+  const nodePos = (id) => ({ x: (id % columns) * routeCell, y: floor(id / columns) * routeCell });
+  function buildRoutes() {
+    for (let i = 0; i < grid.length; i++) {
+      const p = nodePos(i);
+      grid[i] = roomy(p.x, p.y) ? 1 : 0;
+    }
+  }
+  function route(dest) {
+    if (walkable(dest.x, dest.y) && clearPath(hero, dest)) return [dest];
+    const start = round(hero.y / routeCell) * columns + round(hero.x / routeCell);
+    const queue = new Int32Array(grid.length),
+      from = new Int32Array(grid.length);
+    from.fill(-1);
+    let read = 0,
+      write = 0,
+      best = -1,
+      delta = dist(hero, dest);
+    for (let y = -1; y <= 1; y++)
+      for (let x = -1; x <= 1; x++) {
+        const id = start + x + y * columns;
+        if (grid[id] && clearPath(hero, nodePos(id))) {
+          queue[write++] = id;
+          from[id] = -2;
+        }
+      }
+    const offsets = [-columns, 1, columns, -1, -columns + 1, -columns - 1, columns + 1, columns - 1];
+    while (read < write) {
+      const id = queue[read++],
+        p = nodePos(id),
+        d = dist(p, dest);
+      if (d < delta) {
+        best = id;
+        delta = d;
+        if (delta < routeCell * 0.74) break;
+      }
+      for (let i = 0; i < 8; i++) {
+        const neighbor = id + offsets[i];
+        if (from[neighbor] !== -1 || !grid[neighbor]) continue;
+        const q = nodePos(neighbor);
+        if (!roomy((p.x + q.x) / 2, (p.y + q.y) / 2)) continue;
+        from[neighbor] = id;
+        queue[write++] = neighbor;
+      }
+    }
+    const path = [];
+    if (best !== -1 && clearPath(nodePos(best), dest)) path.push(dest);
+    while (best >= 0) {
+      const p = nodePos(best);
+      path.unshift(p);
+      if (clearPath(hero, p)) break;
+      best = from[best];
+      while (best >= 0 && from[best] >= 0 && clearPath(p, nodePos(from[best]))) best = from[best];
+    }
+    return path;
+  }
+  function navigate(x, y, obj = null, guide = false) {
     if (mode !== 'play') return;
     path = [];
     target = obj;
-    const dest = { x, y };
-    if (walkable(x, y) && clearPath(hero, dest)) {
-      path = [dest];
-      return;
+    if (!obj) {
+      x = clamp(x, 54, praia.width - 54);
+      y = clamp(y, praia.woods(x), praia.tide(x) + 42);
     }
-    const queue = [{ x: hero.x, y: hero.y }],
-      visited = new Set([0]);
-    let best = queue[0],
-      delta = dist(best, dest);
-    for (let i = 0; i < queue.length && delta > 8; i++) {
-      const a = queue[i];
-      for (const [dx, dy] of [
-        [0, -1],
-        [1, 0],
-        [0, 1],
-        [-1, 0],
-        [1, 1],
-        [-1, 1],
-        [-1, -1],
-        [1, -1],
-      ]) {
-        const q = { x: a.x + dx * 15, y: a.y + dy * 15, from: a },
-          key = round(q.x - hero.x) + round(q.y - hero.y) * 3000;
-        if (visited.has(key) || !walkable(q.x, q.y)) continue;
-        visited.add(key);
-        queue.push(q);
-        const r = dist(q, dest);
-        if (r < delta) {
-          delta = r;
-          best = q;
+    path = route({ x, y });
+    if (guide) {
+      let left = 382,
+        p = hero;
+      for (let i = 0; i < path.length; i++) {
+        const next = path[i],
+          d = dist(p, next);
+        if (d > left) {
+          path[i] = { x: p.x + ((next.x - p.x) * left) / d, y: p.y + ((next.y - p.y) * left) / d };
+          path.length = i + 1;
+          if (dist(path[i], obj) > 50) target = null;
+          break;
         }
+        left -= d;
+        p = next;
       }
-    }
-    while (best.from) {
-      path.unshift(best);
-      let next = best.from;
-      while (next.from && clearPath(best, next.from)) next = next.from;
-      best = next;
     }
     if (!path.length && obj && dist(hero, obj) < (obj.radius || 76)) interact(obj);
   }
+
   function cancel() {
     keys.clear();
     path = [];
@@ -321,13 +335,7 @@
     $('face').hidden = person !== 'Exilado';
     $('next').textContent = story.length ? 'Continuar  ▸' : 'Fechar  ◆';
   }
-  function burst(x, y, blue = false) {
-    for (let i = 0; i < 15; i++) {
-      const angle = Math.random() * TAU,
-        speed = 15 + Math.random() * 55;
-      specks.push({ x, y, vx: cos(angle) * speed, vy: sin(angle) * speed - 49, age: 0, blue });
-    }
-  }
+
   function interact(o = near) {
     if (mode !== 'play') return;
     if (!o) {
@@ -343,18 +351,18 @@
       if (state.wood.includes(o.index)) return;
       state.wood.push(o.index);
       notice('Lenha seca  ·  ' + count() + ' / 3');
-      burst(o.x, o.y);
+
       effect();
     } else
       switch (o.id) {
-        case 'bau':
+        case 'bolsa':
           state.flint = true;
-          burst(o.x, o.y);
+
           effect(540);
           say([
             [
               'Exilado',
-              'Uma pederneira. Tiraram até meu nome da lista da tripulação, mas esqueceram de esvaziar o baú.',
+              'Minha bolsa. Um dos guardas deve ter jogado aqui do alto das pedras. A pederneira ainda está no bolso de dentro.',
             ],
             [
               'Exilado',
@@ -382,7 +390,7 @@
           say([
             [
               'Exilado',
-              'Água doce. E aqui, na pedra… marcas de um balde. Alguém vem buscar água nesta queda.',
+              'Água doce. E esses sulcos na pedra têm a largura de um balde. Quem vem buscar água aqui?',
             ],
           ]);
           break;
@@ -399,14 +407,14 @@
                   ? 'Preciso de mais ' +
                     (3 - count() === 1 ? 'um feixe' : count() === 1 ? 'dois feixes' : 'três feixes') +
                     ' de lenha seca. Tem galhos espalhados pela areia.'
-                  : 'Falta uma faísca. Talvez tenha sobrado alguma coisa no baú perto do barco.',
+                  : 'Deixei a pederneira na bolsa. Vi uma alça de couro na areia, a sudoeste dessas pedras.',
               ],
             ]);
             break;
           }
           state.fire = true;
           effect(170, 0.6);
-          burst(o.x, o.y - 16);
+
           say([['Exilado', 'Agora tenho fogo. Se algum navio passar, vai ver a fumaça.']], () => {
             sceneTime = 0;
             transition('night');
@@ -414,18 +422,18 @@
           break;
         case 'pena':
           state.plume = true;
-          burst(o.x, o.y, true);
+
           effect(1080, 0.65);
           say([
-            ['Exilado', 'Isto não é uma pena de ave. O fio de ouro está quente.'],
-            ['Exilado', 'O mesmo desenho do arco entre as árvores.'],
+            ['Exilado', 'Uma pena de gaivota. Alguém amarrou um fio vermelho na ponta.'],
+            ['Exilado', 'As pegadas seguem por entre as árvores.'],
           ]);
           break;
-        case 'arco':
+        case 'trilha':
           if (state.end) {
             say([
               [
-                'Além do arco',
+                'Na entrada da mata',
                 'As vozes seguem pela mata. O caminho da aldeia fica para o próximo capítulo.',
               ],
             ]);
@@ -436,20 +444,20 @@
               [
                 'Exilado',
                 state.fire
-                  ? 'O canto vem daqui. O brilho na areia parece responder a ele.'
-                  : 'Degraus sem musgo. Alguém cuida deste lugar. Preciso garantir abrigo antes de entrar.',
+                  ? 'O canto vem daqui. Há pegadas na areia, mais abaixo.'
+                  : 'Ainda está escuro entre as árvores. Primeiro preciso de fogo e um lugar seco pra dormir.',
               ],
             ]);
             break;
           }
           state.end = true;
-          burst(o.x, o.y - 60, true);
+
           effect(950, 1);
           say(
             [
               [
-                'Além do arco',
-                'O ouro da pena vibra na sua mão. Entre as raízes, uma arqueira de orelhas pontudas baixa o arco.',
+                'Na entrada da mata',
+                'Um galho estala. Entre as raízes, uma arqueira de orelhas pontudas baixa o arco. Há um fio vermelho preso a cada flecha.',
               ],
               [
                 'Sentinela élfica',
@@ -516,8 +524,11 @@
       btn('Manter partida', resume, 'primary');
       btn('Recomeçar na praia', () => {
         state = initial();
-        Object.assign(hero, { x: 641, y: 546, d: 1 });
-        steps.length = specks.length = 0;
+        Object.assign(hero, praia.spawn);
+        clock = 0;
+        near = null;
+        $('act').hidden = true;
+        steps.length = 0;
         updateHUD();
         save();
         resume();
@@ -529,7 +540,7 @@
         'Use WASD ou as setas para andar. Segure Shift para correr. E, Espaço ou Enter interagem e avançam os diálogos.',
       );
       words(
-        'Toque no chão para ir até lá ou em um objeto para examiná-lo. Arraste o direcional até a borda para correr. A estrela dourada na borda da tela leva ao próximo objetivo.',
+        'Toque no chão para ir até lá ou em um objeto para examiná-lo. Arraste o direcional até a borda para correr. A seta na borda indica o próximo objetivo. Toque nela para avançar nessa direção.',
       );
       words(
         'J abre o diário, P mostra os movimentos, M alterna o som e Esc pausa. O progresso é salvo neste navegador quando disponível.',
@@ -539,10 +550,10 @@
       top('Diário do exilado', $('when').textContent);
       words(
         state.end
-          ? 'Havia uma aldeia além do arco. E alguém à caça das elfas.'
+          ? 'Havia uma aldeia do outro lado da mata. E alguém à caça das elfas.'
           : state.fire
-            ? 'Na terceira manhã ouvi um canto. Entre a fogueira e as ruínas, algo azul flutua sobre a areia.'
-            : 'Me deixaram nesta ilha para morrer. Antes de escurecer, preciso juntar três feixes de lenha e achar uma pederneira no naufrágio.',
+            ? 'Na terceira manhã ouvi um canto na mata. Encontrei pegadas descalças entre a fogueira e as dunas.'
+            : 'Me jogaram na água perto da praia. Quando consegui ficar de pé, o barco já ia longe. Preciso de três feixes de lenha seca e da pederneira que deixei na bolsa.',
       );
       words('Inventário', '', 'h2');
       const item = (n, title) => {
@@ -555,8 +566,8 @@
         if (state.flint) item(4, 'Pederneira');
       } else item(4, 'Pederneira  ·  Fogueira acesa');
       if (state.note) item(2, 'Ordem de exílio');
-      if (state.plume) item(3, 'Pena élfica');
-      if (state.water) words('Encontrei água doce na cachoeira.');
+      if (state.plume) item(3, 'Pena com fio vermelho');
+      if (state.water) words('Encontrei água doce no riacho.');
       if (state.note) words('“Se ouvir alguém cantando, apague o fogo.”');
       words(goal()[0], 'objective');
       btn('Voltar à praia', resume, 'primary');
@@ -593,7 +604,7 @@
       update();
       btn('Voltar à praia', resume, 'primary');
     } else if (view === 'end') {
-      top('Além do arco', 'Fim da demonstração');
+      top('Na entrada da mata', 'Fim da demonstração');
       words(
         'No terceiro dia de exílio, encontrei a primeira habitante da ilha. Quem será que as elfas tanto temem?',
       );
@@ -611,7 +622,7 @@
   $('sound').onclick = () => audioSwitch(!enabled);
   $('marker').onclick = () => {
     const o = goal()[2];
-    if (o) navigate(o.x, o.y, o);
+    if (o) navigate(o.x, o.y, o, true);
   };
   $('act').onclick = () => interact();
   $('line').onclick = advance;
@@ -715,7 +726,8 @@
       y = cam.y + (cam.h * e.clientY) / innerHeight;
     let obj = active().find(
       (o) =>
-        hypot(x - o.x, y - o.y + 12) < (o.radius || 48) || (o === arch && abs(x - o.x) < 92 && y < 230),
+        hypot(x - o.x, y - o.y + (o.w ? o.w * 0.34 : 10)) < (o.radius || Math.max(52, o.w * 0.57)) ||
+        (o === trail && abs(x - o.x) < 92 && y < 457),
     );
     return { x, y, obj };
   }
@@ -738,7 +750,7 @@
       y: hero.y - dx * f * 4,
       t: clock,
       a: Math.atan2(dy, dx),
-      wet: hero.y > at(tide, hero.x) - 17,
+      wet: hero.y >= praia.wetLine(hero.x, clock),
     });
     if (steps.length > 30) steps.shift();
     effect(100 + 25 * Math.random(), 0.09, 0.042);
@@ -750,7 +762,7 @@
       if (sceneTime > 3)
         say([
           ['Exilado', 'Duas noites e nem uma vela no horizonte. Mas hoje acordei com alguém cantando.'],
-          ['Exilado', 'Tem alguma coisa brilhando entre a fogueira e o arco.'],
+          ['Exilado', 'Essas pegadas ao lado da fogueira não são minhas. Vão na direção da mata.'],
         ]);
       return;
     }
@@ -760,7 +772,13 @@
     }
     if (mode !== 'play') return;
     clock += dt;
-    if (surf) surf.gain.value = 0.033 + 0.019 * sin(clock * 1.05) + 0.014 * sin(clock * 0.48) ** 2;
+    if (surf && enabled) {
+      const coast = clamp((hero.y - 440) / 1890, 0, 1);
+      surf.gain.value =
+        (0.008 + coast * coast * 0.055) *
+        (0.77 - 0.24 * sin(clock * 1.03) + 0.14 * sin(clock * 0.59) ** 2);
+      music.volume = 0.16 - 0.12 * coast;
+    }
     if (clock > showUntil) $('notice').hidden = true;
     const down = (a, b) => Number(keys.has(a) || keys.has(b));
     let dx = down('ArrowRight', 'KeyD') - down('ArrowLeft', 'KeyA'),
@@ -782,7 +800,7 @@
       dx = p.x - hero.x;
       dy = p.y - hero.y;
       limit = hypot(dx, dy);
-      if (limit < 3) {
+      if (limit < 0.02) {
         path.shift();
         dx = dy = 0;
       }
@@ -797,10 +815,15 @@
       const speed = min(limit, (sprint ? 222 : 119) * dt),
         x = hero.x,
         y = hero.y;
-      if (walkable(x + dx * speed, y)) hero.x += dx * speed;
-      if (walkable(hero.x, y + dy * speed)) hero.y += dy * speed;
+      const x1 = x + dx * speed,
+        y1 = y + dy * speed;
+      if (walkable(x1, y1)) {
+        hero.x = x1;
+        hero.y = y1;
+      } else if (dx && walkable(x1, y)) hero.x = x1;
+      else if (dy && walkable(x, y1)) hero.y = y1;
       moved = hypot(hero.x - x, hero.y - y);
-      if (path.length && moved === 0) {
+      if (path.length && moved < 0.0001) {
         path = [];
         target = null;
       }
@@ -824,63 +847,61 @@
         $('act').querySelector('span').textContent =
           near === camp && !state.fire && state.flint && count() === 3 ? 'Acender fogo' : near.action;
     }
-    for (let i = specks.length - 1; i >= 0; i--) {
-      let p = specks[i];
-      p.age += dt;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.vy += dt * 94;
-      if (p.age > 0.8) specks.splice(i, 1);
-    }
+
     follow(dt);
     const o = goal()[2],
       marker = $('marker');
     marker.hidden = true;
     if (o) {
-      let x = ((o.x - cam.x) * innerWidth) / cam.w,
+      const x = ((o.x - cam.x) * innerWidth) / cam.w,
         y = ((o.y - cam.y) * innerHeight) / cam.h;
-      if (x < 18 || x > innerWidth - 18 || y < 24 || y > innerHeight - 27) {
+      const blockedByHUD =
+        y < (innerWidth < 680 || innerHeight < 540 ? 112 : 163) && x < (innerWidth < 680 ? 230 : 360);
+      if (x < 22 || x > innerWidth - 22 || y < 40 || y > innerHeight - 36 || blockedByHUD) {
+        const mx = clamp(x, 32, innerWidth - 32),
+          my = clamp(
+            y,
+            min(innerHeight * 0.4, innerWidth < 680 || innerHeight < 540 ? 134 : 184),
+            innerHeight - min(147, innerHeight * 0.32),
+          );
         marker.hidden = false;
-        const mx = clamp(x, 30, innerWidth - 30),
-          my = clamp(y, min(156, innerHeight * 0.39), innerHeight - min(158, innerHeight * 0.35));
         marker.style.left = mx + 'px';
         marker.style.top = my + 'px';
-        marker.lastElementChild.style.transform =
-          'rotate(' + Math.atan2(x - mx, my - y) + 'rad) translateY(-24px)';
+        marker.firstElementChild.style.transform =
+          'rotate(' + Math.atan2(o.x - hero.x, hero.y - o.y) + 'rad)';
       }
     }
   }
   function follow(dt) {
-    const tx = clamp(hero.x - cam.w * 0.48, 0, 1536 - cam.w),
-      ty = clamp(hero.y - cam.h * 0.55, 0, 1024 - cam.h);
-    const k = dt ? 1 - Math.exp(-7.6 * dt) : 1;
+    const tx = clamp(hero.x - cam.w * 0.5, 0, praia.width - cam.w);
+    const ty = clamp(hero.y - cam.anchor, 0, praia.height - cam.h);
+    const k = dt ? 1 - Math.exp(-8.6 * dt) : 1;
     cam.x += (tx - cam.x) * k;
     cam.y += (ty - cam.y) * k;
   }
   function resize() {
     const ratio = innerWidth / innerHeight;
-    const mobileLandscape = matchMedia('(pointer:coarse)').matches && innerHeight < 540 && ratio > 1.4;
-    const h = min(984, 1536 / ratio, mobileLandscape ? 618 : ratio > 1.25 ? 804 : 875);
-    cam = { w: h * ratio, h, x: 0, y: 0 };
-    // Mais espaço vertical para os controles em telefones.
-    if (ratio < 0.68) {
-      cam.h = 980;
-      cam.w = 980 * ratio;
-    }
+    const h = min(
+      praia.width / ratio,
+      ratio < 0.69 ? 952 : ratio >= 1.9 && innerHeight < 540 ? 736 : 804,
+    );
+    cam = { w: h * ratio, h, anchor: min(442, h * 0.58), x: 0, y: 0 };
     const dpr = min(devicePixelRatio || 1, 2, 2304 / innerWidth, 1800 / innerHeight);
     screen.width = round(innerWidth * dpr);
     screen.height = round(innerHeight * dpr);
     follow(0);
+    if (images.map?.naturalWidth && mode === 'panel') draw();
   }
+
   window.addEventListener('resize', resize);
   const icons = [];
   function makeIcons() {
     for (let i = 0; i < 6; i++) {
       let canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 128;
+      canvas.width = canvas.height = 60;
       canvas
         .getContext('2d')
-        .drawImage(images.items, (i % 3) * 160, floor(i / 3) * 160, 160, 160, 0, 0, 128, 128);
+        .drawImage(images.items, (i % 3) * 160, floor(i / 3) * 160, 160, 160, 0, 0, 60, 60);
       icons.push(canvas);
     }
   }
@@ -897,72 +918,13 @@
     ctx.fillStyle = g;
     ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
-  function star(x, y, size, color) {
-    if (size < 0.6) return;
-    x = round(x);
-    y = round(y);
-    ctx.fillStyle = color;
-    ctx.fillRect(x - 1, y - size, 2, size * 2);
-    ctx.fillRect(x - size * 0.8, y - 1, size * 1.6, 2);
-    if (size > 5) {
-      ctx.fillRect(x - 2, y - 3, 4, 6);
-      ctx.fillRect(x - 3, y - 2, 6, 4);
-    }
-  }
-  function sea() {
-    // Distorção restrita às cristas das ondas e à água abaixo de cada trecho de praia.
-    const t = clock;
-    ctx.drawImage(images.map, 0, 0);
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(0, 613);
-    for (const [x, y] of tide) ctx.lineTo(x, y - 47);
-    ctx.lineTo(1536, 618);
-    ctx.lineTo(1536, 1024);
-    ctx.lineTo(0, 1024);
-    ctx.closePath();
-    ctx.clip();
 
-    for (let j = 0; j < 1536; j += 32) {
-      if (j < cam.x - 46 || j > cam.x + cam.w + 46) continue;
-      const wave = sin(t * 1.5 + j * 0.011) * 5 + cos(t * 0.89 - j * 0.019) * 2;
-      const top = at(tide, j) - 58;
-      ctx.drawImage(images.map, j, top, 32, 150, j, top, 32, 150 + wave);
-      ctx.drawImage(
-        images.map,
-        j,
-        top + 150,
-        32,
-        1024 - top - 150,
-        j,
-        top + 149 + wave,
-        32,
-        1025 - top - 149 - wave,
-      );
-    }
-    ctx.restore();
-    for (let i = 0; i < 75; i++) {
-      const x = (i * 239.19) % 1536,
-        y = at(tide, x) + 22 + ((i * 67.053) % 225);
-      const p = max(0, sin(i * 83 + t * 2.4)) ** 9;
-      if (p > 0.04) {
-        ctx.globalAlpha = p;
-        star(x, y + 3 * sin(t + i), 2 + p * (3 + (i % 6)), '#ffffe3');
-      }
-    }
-    ctx.globalAlpha = 1;
-    for (let i = 0; i < 25; i++) {
-      const p = (i * 0.219 + t * 0.98) % 1;
-      ctx.fillStyle = 'rgba(214,255,255,' + (0.25 + sin(p * PI) * 0.5) + ')';
-      ctx.fillRect(311 + ((i * 7) % 22) + 3 * sin(t * 3 + i) - p * 12, 157 + p * 87, 1.5, 4 + (i % 9));
-    }
-  }
   function fire() {
     const { x, y } = camp,
       t = floor(clock * 16) / 16;
-    glow(x, y - 26, 85, '255,150,29', 0.53 + sin(t * 5) * 0.09);
+    glow(x, y - 21, 64, '215,121,40', 0.24 + sin(t * 5) * 0.06);
     // Línguas sobrepostas, em degraus de dois pixels.
-    const colors = ['#a03c2c', '#f15b21', '#ff9d16', '#ffe152', '#fff5af'];
+    const colors = ['#733625', '#b84e21', '#d98734', '#edac5f', '#f8dca0'];
     for (let row = 0; row < 33; row++) {
       const h = row / 33,
         drift = sin(h * 7 - t * 6) * h * 5 + sin(h * 13 - t * 8) * 2;
@@ -982,147 +944,176 @@
     for (let i = 0; i < 10; i++) {
       let p = (i * 0.39 + t * 0.57) % 1;
       ctx.globalAlpha = 1 - p;
-      star(x + sin(i * 5 + t * 4) * 15 + p * 23, y - 24 - p * 92, 2, '#fff29e');
+      ctx.fillStyle = '#ecaa63';
+      ctx.fillRect(x + sin(i * 5 + t * 4) * 12 + p * 27, y - 23 - p * 76, 1.7, 2.8);
     }
     ctx.globalAlpha = 1;
   }
   function drawItem(o) {
-    const t = clock,
-      { x, y, w, icon } = o,
-      bob = o === plume ? 5 * sin(t * 3) - 5 : o === bottle ? 2 * sin(t * 1.6) : 0;
-    if (o === arch || o === source) return;
-    ellipse(x + 3, y + 2, w * 0.4, w * 0.12, '#683a2344');
-    ellipse(x, y + 2, w * 0.31, w * 0.09, '#66263241');
-    if (o === plume) glow(x, y - 24, 58, '74,255,255', 0.75);
-    ctx.drawImage(
-      images.items,
-      (icon % 3) * 160,
-      floor(icon / 3) * 160,
-      160,
-      160,
-      x - w / 2,
-      y - w * (icon === 0 ? 0.68 : icon === 1 ? 0.61 : 0.81) + bob,
-      w,
-      w,
-    );
-    if (o === chest && state.flint) return;
-    if (o === camp && state.fire) {
-      fire();
-      return;
-    }
-    if (o === camp && (!state.flint || count() < 3)) return;
-    const sy = y - w * 0.8 - 6 + 3 * sin(t * 2 + x),
-      size = 7 + sin(t * 3 + x) * 2;
-    glow(x, sy, 20, '255,192,51', 0.78);
-    star(x, sy, size + 2, '#be7439');
-    star(x, sy, size, '#fffde0');
-    star(x + 10, sy - 9, 2.5 + sin(t * 4), '#fffcd4');
+    const { x, y, w, icon } = o;
+    if (!w || x < cam.x - w || x > cam.x + cam.w + w || y < cam.y - w || y > cam.y + cam.h + w) return;
+    const top = y - w * [0.68, 0.65, 0.77, 0.78, 0.72, 0.8][icon];
+    ctx.save();
+    ellipse(x + 2, y, w * 0.37, w * 0.085, '#6843273e');
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(icons[icon], x - w / 2, top, w, w);
+    ctx.restore();
+    if (o === camp && state.fire) fire();
   }
-  function renderHero() {
-    let { x, y, d, frame, action } = hero;
-    const wet = y >= at(tide, x) - 7;
-    const w = 123,
-      h = (w * 176) / 144;
-    ellipse(x + 9, y - 1, 26, 8, wet ? '#00536145' : '#85483138', -0.12);
-    ellipse(x + 1, y, 17, 5, '#4b2a2963');
+  // Os indicadores seguem os objetos sem emitir luz.
+  function hint(o, focus) {
+    if (o === near || (o === source && !focus) || (o === trail && !focus)) return;
+    const y = o.y - (o.w ? o.w * (o.icon === 0 ? 0.44 : 0.61) : 24) - 9;
+    const x = o.x;
+    if (x < cam.x - 6 || x > cam.x + cam.w + 6 || y < cam.y || y > cam.y + cam.h + 6) return;
+    if (!focus && (!o.w || dist(hero, o) > 420 || o === camp)) return;
+    const size = clamp(cam.w / innerWidth, 0.72, 1.6);
     ctx.save();
     ctx.translate(round(x), round(y));
-    const src = images[action],
-      cell = floor(frame);
-    ctx.globalAlpha = 0.16;
-    ctx.save();
-    ctx.transform(0.92, 0, -0.64, 0.4, 0, 0);
-    ctx.filter = 'brightness(0.15)';
-    ctx.drawImage(src, cell * 144, d * 176, 144, 176, -w / 2, (-h * 160) / 176, w, h);
-    ctx.restore();
-    ctx.globalAlpha = 1;
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(src, cell * 144, d * 176, 144, 176, -w / 2, (-h * 160) / 176, w, h);
-    if (wet) {
-      ellipse(0, 2, 19, 4, '#edffff9c');
-      ellipse(1, 2, 16, 2, '#57c6cc80');
-      star(12 * sin(clock * 4), -2, 3, '#fff');
+    ctx.scale(size, size);
+    ctx.lineWidth = 1.5;
+    if (focus) {
+      ctx.strokeStyle = '#473728e6';
+      ctx.fillStyle = '#faf3dd';
+      ctx.beginPath();
+      ctx.moveTo(-7, -6);
+      ctx.lineTo(0, 2);
+      ctx.lineTo(7, -6);
+      ctx.lineTo(0, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ellipse(0, 0, 4.5, 4.5, '#34291fc7');
+      ellipse(0, 0, 2.65, 2.65, '#e9dfc6');
     }
     ctx.restore();
   }
-  function magic() {
-    const t = clock;
-    glow(1167, 46, 48, '55,255,241', 0.3 + 0.21 * sin(t * 3));
-    if (state.fire) {
-      glow(1169, 171, 123, '46,246,243', 0.24 + 0.12 * sin(t * 2));
-      for (let i = 0; i < 33; i++) {
-        let p = (t * 0.29 + i * 0.061) % 1;
-        star(1168 + sin(i * 11 + t) * 60, 245 - 160 * p, 3.6 * sin(p * PI), '#b7ffff');
+  function renderHero() {
+    const { x, y, d, frame, action } = hero;
+    const wet = y - praia.wetLine(x, clock),
+      w = 123,
+      h = (w * 176) / 144;
+    const src = images[action],
+      cell = floor(frame);
+    ellipse(x + 5, y, 24, 6, wet > 0 ? '#1b424858' : '#54372245');
+    ellipse(x, y, 15, 4, '#31241b67');
+    ctx.save();
+    ctx.translate(round(x), round(y));
+    ctx.save();
+    ctx.globalAlpha = 0.13;
+    ctx.transform(0.94, 0, -0.5, 0.26, 0, 0);
+    ctx.filter = 'brightness(.09)';
+    ctx.drawImage(src, cell * 144, d * 176, 144, 176, -w / 2, (-h * 160) / 176, w, h);
+    ctx.restore();
+    ctx.imageSmoothingEnabled = false;
+    const sub = clamp(wet * 0.31 + 3, 0, 20);
+    ctx.beginPath();
+    ctx.rect(-w / 2, -h, w, h + 9 - sub);
+    ctx.clip();
+    ctx.drawImage(src, cell * 144, d * 176, 144, 176, -w / 2, (-h * 160) / 176, w, h);
+    ctx.restore();
+    if (wet > 0) {
+      ctx.strokeStyle = '#deeee4b5';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 7 - sub, 17 + 2 * sin(clock * 3), 4, 0, 0, PI);
+      ctx.stroke();
+    }
+  }
+  function print(x, y, a, alpha, bare = false) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = '#69492f';
+    ctx.fillRect(-7, -3, 5, 6);
+    ctx.fillRect(0, -3, 7, 6);
+    if (bare) {
+      ctx.fillRect(8, -3, 2, 2);
+      ctx.fillRect(8, 0, 2, 2);
+    }
+    ctx.restore();
+  }
+  const footprints = [];
+  function trailMarks() {
+    let n = 0;
+    const pts = [
+      [1245, 453],
+      [1248, 531],
+      [1198, 555],
+      [1090, 532],
+      [986, 500],
+      [962, 425],
+      [948, 366],
+      [887, 338],
+      [778, 254],
+      [757, 163],
+    ].map(([x, y]) => praia.point(x, y));
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1],
+        b = pts[i],
+        d = dist(a, b),
+        dx = (b.x - a.x) / d,
+        dy = (b.y - a.y) / d;
+      for (let l = 5; l < d; l += 37) {
+        const shift = ++n % 2 ? 7 : -7;
+        footprints.push([a.x + dx * l + dy * shift, a.y + dy * l - dx * shift, Math.atan2(dy, dx)]);
       }
-    }
-    for (let i = 0; i < 6; i++) {
-      const p = i * 51.45 + t * 0.72,
-        x = [353, 470, 1097, 1203, 1315, 811][i] + sin(p) * 41,
-        y = [321, 294, 328, 312, 432, 352][i] + sin(p * 2) * 19 + cos(p * 0.76) * 23;
-      let w = abs(sin(p * 12)) * 4 + 0.25;
-      for (let s of [-1, 1]) {
-        ellipse(x + s * w * 0.7, y, w * 0.8, 4, '#104363', s * 0.5);
-        ellipse(x + s * w * 0.8, y - 1, w * 0.62, 3, '#46edff', s * 0.5);
-      }
-    }
-    for (let i = 0; i < 65; i++) {
-      const p = (t * 0.075 + i * 0.1111) % 1,
-        x = (i * 91.338 + p * 245 + sin(t + i) * 24) % 1536,
-        y = 85 + 465 * p + 97 * sin(i * 34) + sin(i + t * 2) * 6;
-      ctx.globalAlpha = sin(p * PI) * 0.86;
-      ellipse(x, y, 1 + abs(2.5 * sin(t * 2 + i)), 1.8, i % 3 ? '#ffc6ec' : '#fff9d8', t + i);
-    }
-    ctx.globalAlpha = 1;
-    for (const p of specks) {
-      star(p.x, p.y, 4 - p.age * 5, p.blue ? '#5cfff6' : '#fffbdb');
     }
   }
   function draw() {
     const t = clock;
     ctx.setTransform(screen.width / cam.w, 0, 0, screen.height / cam.h, 0, 0);
     ctx.translate(-cam.x, -cam.y);
-    sea();
+    praia.drawCoast(ctx, images.map, cam, t);
+    praia.strand(ctx, t, state.fire);
+    praia.detailsAt(ctx, cam, t);
+    if (state.fire)
+      for (const [x, y, a] of footprints) {
+        if (x >= cam.x - 10 && x <= cam.x + cam.w + 10 && y >= cam.y - 10 && y <= cam.y + cam.h + 10)
+          print(x, y, a, 0.4, true);
+      }
     for (const s of steps) {
       const age = t - s.t;
-      if (age > 6) continue;
-      if (s.wet) {
+      if (age > 9) continue;
+      if (s.wet || s.y > praia.wetLine(s.x, t)) {
+        s.wet = true;
         if (age < 0.8) {
-          ctx.strokeStyle = 'rgba(255,255,255,' + (0.9 - age) + ')';
+          ctx.strokeStyle = 'rgba(240,249,232,' + (0.8 - age) + ')';
+          ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.ellipse(s.x, s.y, 6 + age * 26, 2 + age * 8, 0, 0, TAU);
+          ctx.ellipse(s.x, s.y, 6 + age * 27, 2 + age * 8, 0, 0, TAU);
           ctx.stroke();
         }
-      } else {
-        ctx.globalAlpha = 0.28 * (1 - age / 6);
-        ellipse(s.x, s.y, 5, 2.4, '#9d5331', s.a);
-        ellipse(s.x - 7 * cos(s.a), s.y - 7 * sin(s.a), 1.6, 2.3, '#9d5331', s.a);
-      }
+      } else print(s.x, s.y, s.a, 0.27 * (1 - age / 9));
     }
-    ctx.globalAlpha = 1;
     if (path.length) {
-      let { x, y } = path.at(-1);
+      const { x, y } = path.at(-1);
       ctx.lineWidth = 2;
-      ctx.strokeStyle = '#fffbe6';
+      ctx.strokeStyle = '#fcf6daf0';
       ctx.beginPath();
       ctx.ellipse(x, y, 13, 6, 0, 0, TAU);
       ctx.stroke();
-      star(x, y, 5, '#fff');
     }
-    const objects = active();
-    if (state.flint) objects.push(chest);
+    const objects = active(),
+      focus = goal()[2];
+    if (state.flint) objects.push(bag);
+    if (count() >= 3) objects.push(...woodLeft());
     objects.push(hero);
     objects.sort((a, b) => a.y - b.y);
     for (const o of objects) {
       if (o === hero) renderHero();
       else drawItem(o);
     }
+    praia.weather(ctx, cam, t);
     if (state.fire) {
-      ctx.fillStyle = '#5a439515';
-      ctx.fillRect(0, 0, 1536, 1024);
-      glow(227, 0, 930, '255,185,121', 0.22);
+      ctx.fillStyle = '#71695814';
+      ctx.fillRect(cam.x, cam.y, cam.w, cam.h);
     }
-    magic();
+    for (const o of active()) hint(o, o === focus);
   }
+
   function loop(time) {
     const dt = min(0.055, (time - oldTime) / 1000);
     oldTime = time;
@@ -1143,12 +1134,14 @@
     requestAnimationFrame(loop);
   }
   Promise.all([
-    load('map', 'enseada.webp'),
-    load('items', 'itens.png'),
+    load('map', 'praia-sul.webp'),
+    load('items', 'itens-praia.png'),
     ...acts.map((name, i) => load(i, name.toLowerCase() + '.png')),
   ])
     .then(() => {
       makeIcons();
+      buildRoutes();
+      trailMarks();
       restore();
       resize();
       transition('play');

@@ -7,9 +7,9 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
     />
     <meta name="theme-color" content="#102833" />
-    <title>Maré do Exílio • Enseada do Véu</title>
+    <title>Maré do Exílio • Praia do Sul</title>
     <link rel="icon" href="assets/rosto.png" />
-    <link rel="stylesheet" href="estilo.css" />
+    <link rel="stylesheet" href="estilo.css?v=praia-sul" />
   </head>
   <body>
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
@@ -37,7 +37,7 @@
         <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
       </defs>
     </svg>
-    <main id="game" aria-label="Maré do Exílio">
+    <main data-scene="praia-sul" id="game" aria-label="Maré do Exílio">
       <canvas
         id="world"
         aria-label="Praia explorável. Use as setas, WASD ou toque para caminhar. E para interagir."
@@ -48,7 +48,7 @@
           <button id="profile" aria-label="Ver personagem" title="Ver personagem (P)">
             <span class="medallion"><img src="assets/rosto.png" alt="" /></span>
             <span class="area"
-              ><strong>Enseada do Véu</strong
+              ><strong>Praia do Sul</strong
               ><span class="day"
                 ><svg><use href="#sun" /></svg><span id="when">Dia 1 · Manhã</span></span
               ></span
@@ -69,8 +69,8 @@
         <button id="quest" title="Consultar o diário">
           <svg><use href="#star" /></svg><span id="goal"></span><span id="count"></span>
         </button>
-        <button id="marker" aria-label="Ir ao objetivo" hidden>
-          <svg><use href="#star" /></svg><b></b>
+        <button id="marker" aria-label="Avançar na direção do objetivo" hidden>
+          <svg viewBox="0 0 24 24"><path d="m5 17 7-12 7 12-7-3Z" fill="currentColor" /></svg>
         </button>
         <div id="notice" role="status" hidden></div>
         <div id="keys">
@@ -106,6 +106,7 @@
         </button>
       </div>
     </main>
-    <script src="jogo.js"></script>
+    <script src="praia.js"></script>
+    <script src="jogo.js?v=praia-sul"></script>
   </body>
 </html>
