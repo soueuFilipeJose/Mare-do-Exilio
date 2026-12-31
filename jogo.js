@@ -578,6 +578,7 @@
     showingMovie = true;
     speech = null;
     elapsed = 0;
+    oldTime = 0;
     resize();
     if (surf) surf.gain.value = 0;
     music.volume = 0.055;
@@ -1018,8 +1019,8 @@
     }
   });
   document.addEventListener('visibilitychange', () => {
+    oldTime = 0;
     if (document.hidden) {
-      oldTime = 0;
       music.pause();
       valley?.pause();
       context?.suspend();
@@ -1105,7 +1106,7 @@
         const { wake, blackout } = desfiladeiro;
         music.volume =
           0.055 * (clamp((blackout - elapsed) / 1.4, 0, 1) + clamp((elapsed - wake) / 3, 0, 1));
-        if (elapsed >= wake && elapsed < wake + 1.6) forestAmbience();
+        if (elapsed >= wake && elapsed - dt < wake + 1.5) forestAmbience();
       }
       if (elapsed >= desfiladeiro.duration) awaken();
       return;
@@ -1516,7 +1517,10 @@
 
   let lastStoryFrame = -Infinity;
   function loop(time) {
-    const dt = oldTime ? min(0.055, (time - oldTime) / 1000) : 0;
+    // Apenas a exploração precisa de passos curtos para calcular colisões.
+    // A câmera, as poses e o áudio da cena usam o tempo real entre quadros.
+    const delta = oldTime ? max(0, (time - oldTime) / 1000) : 0;
+    const dt = showingMovie ? delta : min(0.055, delta);
     oldTime = time;
     uiTime += dt;
     tick(dt);
