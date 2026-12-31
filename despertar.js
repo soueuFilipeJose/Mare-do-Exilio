@@ -19,6 +19,9 @@ const despertar = (() => {
     ['Nara', 'No fundo do vale, bem no centro da ilha. A nossa vila fica logo ali.'],
     ['Exilado', 'Uma vila? Mas… me disseram que a ilha era deserta.'],
     ['Nara', 'Lia, corre até a vila e chama a curandeira. Eu fico com ele.', 'Nara'],
+    ['Nara', '♪ Onde a onda beija a areia, deixa a pena pro mar levar… ♪'],
+    ['Exilado', 'Essa cantiga… Era você que eu ouvia da praia…'],
+    ['Nara', 'Era eu. Fica comigo, tá? Quando eu parar, é sua vez de cantar.'],
   ];
   const clamp = (n) => max(0, min(1, n));
   function ease(n) {
@@ -521,5 +524,5 @@ const despertar = (() => {
   function release() {
     nearLayer = farLayer = background = blurBuffer = null;
   }
-  return { draw, recovery, line, lines, release };
+  return { draw, recovery, line, speechPose, lines, release };
 })();
