@@ -505,37 +505,38 @@ h1 {
   background: linear-gradient(transparent 53%, #04182796);
 }
 #line {
-  width: min(720px, 100%);
+  width: min(970px, 100%);
   display: flex;
   align-items: center;
   gap: 24px;
-  padding: 20px 28px;
-  min-height: 150px;
+  padding: 24px 36px;
+  min-height: 194px;
   text-align: left;
 }
 #line > span {
   flex: 1;
 }
 #line img {
-  width: 98px;
-  height: 98px;
+  width: 132px;
+  height: 132px;
   object-fit: contain;
   align-self: center;
 }
 #speakerName {
-  font-size: 18px;
+  font-size: 22px;
   color: var(--gold);
 }
 #phrase {
   display: block;
-  font-size: 20px;
+  font-size: clamp(22px, 1.9vw, 26px);
+  line-height: 1.35;
   color: #fff8eb;
   margin: 6px 0 9px;
 }
 #next {
   display: block;
   text-align: right;
-  font-size: 12px;
+  font-size: 14px;
 }
 @media (pointer: coarse), (max-width: 720px) {
   #touch {
@@ -636,19 +637,19 @@ h1 {
     width: 16px;
   }
   #line {
-    padding: 16px;
-    gap: 12px;
-    min-height: 110px;
+    padding: 20px;
+    gap: 14px;
+    min-height: 158px;
   }
   #line img {
-    width: 55px;
-    height: 55px;
+    width: 74px;
+    height: 74px;
   }
   #phrase {
-    font-size: 17px;
+    font-size: 20px;
   }
   #speakerName {
-    font-size: 15px;
+    font-size: 18px;
   }
   dialog {
     padding: 22px;
@@ -749,5 +750,75 @@ h1 {
   [data-scene='mata'] .area {
     padding-right: 12px;
     padding-left: 22px;
+  }
+}
+
+/* O retrato fica junto do nome em telas estreitas, com a fala na largura toda. */
+@media (max-width: 560px) {
+  #story {
+    padding-inline: max(9px, env(safe-area-inset-left));
+  }
+  #line {
+    display: block;
+    position: relative;
+    padding: 18px 20px 16px;
+    min-height: 176px;
+  }
+  #line img {
+    position: absolute;
+    left: 18px;
+    top: 9px;
+    width: 53px;
+    height: 53px;
+  }
+  #speakerName {
+    display: flex;
+    align-items: center;
+    min-height: 32px;
+  }
+  #face:not([hidden]) + span #speakerName {
+    padding-left: 61px;
+    min-height: 43px;
+  }
+  #phrase {
+    font-size: clamp(18px, 5.3vw, 21px);
+    line-height: 1.28;
+    margin: 7px 0 12px;
+  }
+  #next {
+    font-size: 12px;
+  }
+}
+@media (max-height: 540px) {
+  #story {
+    padding: 0 2.5vw max(7px, env(safe-area-inset-bottom));
+  }
+  #line {
+    padding: 12px 20px;
+    gap: 16px;
+    min-height: 132px;
+    max-height: 95vh;
+    overflow-y: auto;
+  }
+  #line img {
+    width: 79px;
+    height: 79px;
+  }
+  #speakerName {
+    font-size: 17px;
+  }
+  #phrase {
+    font-size: 19px;
+    line-height: 1.23;
+    margin: 4px 0;
+  }
+  #next {
+    font-size: 12px;
+  }
+}
+@media (max-width: 560px) and (max-height: 540px) {
+  #line img {
+    width: 47px;
+    height: 47px;
   }
 }

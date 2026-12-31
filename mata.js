@@ -9,17 +9,14 @@ const mata = (() => {
   const textures = ['barro', 'grama', 'musgo', 'agua'];
   const arquivos = [
     ...textures.map((n) => n + '.webp'),
-    ...['gameleira', 'heliconia', 'posto', 'marco', 'ponte', 'vigia', 'rosto-vigia'].map(
-      (n) => n + '.png',
-    ),
+    ...['gameleira', 'heliconia', 'gruta', 'marco', 'ponte'].map((n) => n + '.png'),
   ];
   const places = {
     saida: { x: 1374, y: 3194, radius: 105, action: 'Voltar à praia', lift: 115 },
     laço: { x: 1448, y: 2460, radius: 99, action: 'Examinar laço', lift: 146 },
     nascente: { x: 660, y: 2240, radius: 110, action: 'Examinar nascente', lift: 52 },
     ponte: { x: 2284, y: 1420, radius: 98, action: 'Examinar sinal', lift: 133 },
-    guarda: { x: 1130, y: 784, radius: 104, action: 'Falar com a vigia', lift: 145 },
-    ataduras: { x: 2780, y: 890, radius: 80, action: 'Abrir bolsa', lift: 62 },
+    gruta: { x: 1034, y: 697, radius: 119, action: 'Entrar na caverna', lift: 156 },
   };
   for (const [id, p] of Object.entries(places)) p.id = id;
   const bridge = { x: 2176, y: 1712, half: 53 };
@@ -129,13 +126,12 @@ const mata = (() => {
   function populate() {
     area = cenarioPraia.colecao(assets, { point, width, woods: () => 0 }, { gameleira: 0.5 });
     const { add: place, block, props } = area;
-    const house = place('posto', 1040, 706, 372);
-    house.top = 706 - house.h + 8;
-    for (let i = -2; i <= 2; i++) block(1040 + i * 63, 630, 57, 55);
-    block(1040, 674, 60, 26);
+    // Soleira ao centro. O bloqueio acompanha os dois lados da rocha.
+    const cave = place('gruta', 1048, 700, 636);
+    cave.top = 712 - cave.h;
+    for (let i = -3; i <= 3; i++) block(1048 + i * 78, 603, 95, 71);
+    for (const side of [-1, 1]) block(1048 + side * 161, 678, 105, 37);
     place('fonte', 660, 2210, 470);
-    place('vigia', places.guarda.x, places.guarda.y, 52);
-    block(places.guarda.x, places.guarda.y, 23, 13);
     for (const [p, w] of [
       [places.laço, 75],
       [places.ponte, 67],
@@ -145,8 +141,7 @@ const mata = (() => {
     }
     place('marco', places.saida.x, places.saida.y, 61, true);
     block(places.saida.x, places.saida.y, 19, 12);
-    place('bolsa', places.ataduras.x, places.ataduras.y, 74);
-    // Aberturas na copa sobre os percursos e os pontos de conversa.
+    // Aberturas na copa sobre os percursos e os pontos de interesse.
     function open(x, y) {
       return (
         (abs(x - 1040) < 265 && y > 230 && y < 980) ||
@@ -212,15 +207,15 @@ const mata = (() => {
       ['rochas', 1900, 1944, 136],
       ['rochas', 2352, 1975, 141, true],
       ['gameleira', 2926, 1958, 320],
-      ['gameleira', 1390, 745, 456],
-      ['gameleira', 685, 794, 462, true],
+      ['gameleira', 1426, 735, 436],
+      ['gameleira', 654, 766, 452, true],
       ['rochas', 798, 770, 121],
       ['rochas', 1490, 903, 124],
       ['uvaia', 1680, 932, 332],
       ['gameleira', 2556, 761, 444],
       ['rochas', 2808, 810, 182],
       ['figueira', 3020, 821, 393],
-      ['heliconia', 942, 738, 94],
+      ['heliconia', 918, 723, 78],
       ['samambaia', 888, 766, 103],
       ['arbusto', 1186, 693, 132],
       ['heliconia', 1240, 725, 99],
@@ -373,8 +368,7 @@ const mata = (() => {
     g.setTransform(1, 0, 0, 1, -left, -top);
     cover(g, left, top, w, h);
     for (const o of area.props) {
-      if (!inRect(o, left - 155, top - 151, w + 177, h + 198) || o.flat || o.sprite === 'bolsa')
-        continue;
+      if (!inRect(o, left - 155, top - 151, w + 177, h + 198) || o.flat) continue;
       const { x, y, w: sw, h: sh } = o;
       g.save();
       g.translate(x, y);
@@ -386,7 +380,7 @@ const mata = (() => {
       } else {
         g.fillStyle = '#10241754';
         g.beginPath();
-        g.ellipse(0, 0, sw * 0.43, sh * (o.sprite === 'vigia' ? 0.042 : 0.088), 0, 0, Math.PI * 2);
+        g.ellipse(0, 0, sw * 0.43, sh * (o.sprite === 'gruta' ? 0.045 : 0.088), 0, 0, Math.PI * 2);
         g.fill();
       }
       g.restore();

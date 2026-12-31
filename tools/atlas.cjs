@@ -1,390 +1,442 @@
-// node tools/atlas.cjs — dependências de desenvolvimento: @napi-rs/canvas e sharp.
-// Modelo em coordenadas da prancha original. Eixos do esqueleto: lateral, frente, altura.
-const { createCanvas, loadImage } = require('@napi-rs/canvas'),
-  sharp = require('sharp');
+// Gera os três ciclos e as poses da queda. Não é executado no navegador.
+const { createCanvas, loadImage } = require('@napi-rs/canvas');
+const sharp = require('sharp');
 process.chdir(__dirname);
-async function recortar(file) {
-  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  for (let i = 0; i < data.length; i += 4) {
-    let r = data[i],
-      g = data[i + 1],
-      b = data[i + 2];
-    if (r > 100 && b > 105 && g < 75 && Math.min(r, b) - g > 92) data[i + 3] = 0;
-    else if (b > 80 && r > 80 && g < 50 && b - g > 45 && r - g > 45) {
-      data[i] = Math.min(r, 48);
-      data[i + 2] = Math.min(b, 52);
-    }
+const { PI, sin, cos, min, max, hypot, round, sqrt, atan2 } = Math;
+const unit = 0.145,
+  frames = 24,
+  width = 144,
+  height = 176;
+const canvas = createCanvas(1024, 1024),
+  g = canvas.getContext('2d');
+const ink = '#1b1522',
+  dark = '#211e33',
+  pants = '#393547',
+  fabric = '#ebd3b2',
+  skin = '#f0aa78';
+let img;
+function poly(points, fill, outline = 0) {
+  g.beginPath();
+  for (let i = 0; i < points.length; i += 2) g.lineTo(points[i], points[i + 1]);
+  g.closePath();
+  if (fill) {
+    g.fillStyle = fill;
+    g.fill();
   }
-  return sharp(data, { raw: info });
+  if (outline) {
+    g.strokeStyle = ink;
+    g.lineWidth = outline;
+    g.stroke();
+  }
 }
-async function compor(src) {
-  let img = await loadImage(src);
-  const W = 144,
-    H = 176,
-    N = 24;
-  const canvas = createCanvas;
-  const atlas = canvas(W * N, H * 8),
-    sheet = atlas.getContext('2d');
-  const cell = canvas(W * 7, H * 7),
-    c = cell.getContext('2d');
-  const PI = Math.PI,
-    rad = PI / 180,
-    { sin, cos } = Math;
-  const models = [180, 537, 882, 1236, 1598];
-  // Máscaras do tronco, sem braços. O perfil fica sob a manga mais próxima.
-  const masks = [
-    [
-      [79, 164],
-      [280, 164],
-      [245, 244],
-      [241, 305],
-      [248, 350],
-      [242, 359],
-      [249, 397],
-      [110, 397],
-      [117, 347],
-      [120, 295],
-      [114, 248],
-    ],
-    [
-      [462, 164],
-      [601, 163],
-      [598, 287],
-      [600, 349],
-      [605, 393],
-      [482, 393],
-      [490, 355],
-      [486, 304],
-      [494, 255],
-    ],
-    [
-      [842, 151],
-      [939, 155],
-      [943, 353],
-      [929, 389],
-      [841, 389],
-    ],
-    [
-      [1161, 162],
-      [1308, 162],
-      [1263, 235],
-      [1256, 297],
-      [1269, 347],
-      [1282, 398],
-      [1191, 398],
-      [1197, 337],
-      [1186, 278],
-    ],
-    [
-      [1490, 161],
-      [1700, 161],
-      [1657, 235],
-      [1652, 312],
-      [1653, 350],
-      [1660, 394],
-      [1538, 394],
-      [1540, 343],
-      [1541, 244],
-    ],
-  ];
-  function poly(p) {
-    c.beginPath();
-    p.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
-    c.closePath();
-  }
-  function copy(x, y, w, h, tx = x, ty = y, tw = w, th = h) {
-    c.drawImage(img, x, y, w, h, tx, ty, tw, th);
-  }
-  function clip(p, fn) {
-    c.save();
-    poly(p);
-    c.clip();
-    fn();
-    c.restore();
-  }
-  function at(x, y, angle, fn) {
-    c.save();
-    c.translate(x, y);
-    c.rotate(angle);
-    fn();
-    c.restore();
-  }
-  function bone(a, b, orig, mir, fn) {
-    const x = b.x - a.x,
-      y = b.y - a.y;
-    at(a.x, a.y, -Math.atan2(x, y), () => {
-      c.scale(mir, Math.hypot(x, y) / orig);
-      fn();
-    });
-  }
-  function circle(x, y, r, col) {
-    c.fillStyle = col;
-    c.beginPath();
-    c.arc(x, y, r, 0, 7);
-    c.fill();
-  }
-  function curve(a, t) {
-    let u = (t % 1) * a.length,
-      i = Math.floor(u),
-      f = u - i;
-    const get = (k) => a[(i + k + a.length) % a.length],
-      p = get(-1),
-      q = get(0),
-      r = get(1),
-      s = get(2);
-    return q + 0.5 * f * (r - p + f * (2 * p - 5 * q + 4 * r - s + f * (3 * (q - r) + s - p)));
-  }
-  const walk = [
-    [29, 23, 6, -9, -18, 2, 26, 34],
-    [18, -7, -9, -15, -41, -63, -45, 0],
-    [-24, -18, -4, 10, 20, 17, 2, -14],
-    [-14, -9, 10, 24, 38, 31, 18, -3],
-  ];
-  const run = [
-    [42, 28, 4, -17, -26, 6, 44, 59],
-    [18, -19, -29, -41, -79, -111, -86, -29],
-    [-52, -31, -6, 15, 32, 21, -4, -39],
-    [12, 30, 61, 87, 112, 97, 69, 31],
-  ];
-  function frame(d, t, action) {
-    const dir = Math.min(d, 8 - d),
-      m = models[dir],
-      v = (dir * PI) / 4,
-      side = sin(v),
-      depth = cos(v);
-    const runNow = action === 2,
-      idle = action === 0,
-      cycle = runNow ? run : walk;
-    const breath = cos(2 * PI * t),
-      sway = sin(2 * PI * t),
-      lean = runNow ? 0.195 : 0.047;
-    const limbs = [-1, 1].map((sign) => {
-      const phase = t + (sign > 0 ? 0.5 : 0);
-      const [thigh, calf, upper, lower] = cycle.map((row) => rad * curve(row, phase));
-      const k = 208 * sin(thigh),
-        z = 208 * cos(thigh),
-        f = k + 191 * sin(calf),
-        h = z + 191 * cos(calf);
-      return { sign, phase, thigh, calf, upper, lower, k, z, f, h };
-    });
-    // Leve elevação do quadril na passagem. O apoio do pé determina o chão.
-    const floor = Math.max(...limbs.map((l) => l.h));
-    const hip = runNow ? curve([444, 420, 392, 390, 444, 420, 392, 390], t) : 792 - floor;
-    const strafe = depth * (runNow ? 8 : 13) * sway;
-    const point = (lat, fwd, height) => ({
-      x: strafe + lat * depth + fwd * side,
-      y: hip + height + (fwd * depth - lat * side) * 0.31,
-    });
-    const torso = point(0, 0, 0);
-    function leg(l) {
-      const { sign: s, k, z, f, h, calf, phase } = l;
-      const hip1 = point(38 * s, 0, 0),
-        knee = point(42 * s, k, z),
-        ankle = point((runNow ? 42 : 48) * s, f, h);
-      c.save();
-      if (s === 1 && dir !== 4 && dir !== 0) c.filter = 'brightness(78%)';
-      circle(hip1.x, hip1.y, 40, '#242133');
-      bone(hip1, knee, 197, -s, () => {
-        c.save();
-        c.translate(-138, -392);
-        clip(
+function oval(p, w, h, fill) {
+  g.beginPath();
+  g.ellipse(p.x, p.y, w, h, 0, 0, 2 * PI);
+  g.fillStyle = fill;
+  g.fill();
+}
+function at(p, angle, fn) {
+  g.save();
+  g.translate(p.x, p.y);
+  g.rotate(angle);
+  fn();
+  g.restore();
+}
+function curve(a, t) {
+  const v = t * a.length,
+    j = Math.floor(v),
+    f = v - j;
+  const tap = (i) => a[(j + i + a.length) % a.length];
+  const p = tap(-1),
+    q = tap(0),
+    r = tap(1),
+    s = tap(2);
+  return q + 0.5 * f * (r - p + f * (2 * p - 5 * q + 4 * r - s + f * (3 * (q - r) + s - p)));
+}
+// Deslocamento longitudinal, altura do tornozelo, inclinação da bota e
+// altura do quadril. O pé apoiado recua à mesma velocidade que o chão.
+const walk = [
+  [142, 81, 20, -41, -102, -163, -190, -165, -104, -20, 77, 131],
+  [58, 55, 55, 55, 63, 79, 101, 134, 130, 100, 73, 61],
+  [-10, 0, 0, 0, 5, 18, 34, 46, 41, 24, 8, -4],
+  [383, 393, 402, 406, 393, 383],
+];
+const run = [
+  [171, 82, -5, -92, -174, -236, -263, -212, -95, 23, 136, 191],
+  [62, 55, 58, 78, 113, 167, 232, 249, 217, 176, 123, 82],
+  [-12, 0, 2, 19, 38, 56, 73, 87, 61, 33, 9, -9],
+  [377, 355, 350, 362, 382, 397],
+];
+// As duas metades do membro compartilham o mesmo contorno no encaixe.
+// A silhueta completa é desenhada antes do volume e das dobras do tecido.
+function limb(a, b, c, radii, cloth, far) {
+  const fill = cloth ? (far ? '#2c293d' : pants) : far ? '#c58059' : skin;
+  const shadow = cloth ? (far ? '#181729' : dark) : far ? '#99533c' : '#bb684b';
+  const light = cloth ? (far ? '#3d374c' : '#524858') : far ? '#da925f' : '#ffca92';
+  function section(p, q, r0, r1, edge) {
+    const length = hypot(q.x - p.x, q.y - p.y);
+    at(p, -atan2(q.x - p.x, q.y - p.y), () => {
+      const w = (r0 + r1) * 0.53;
+      if (edge) {
+        poly(
           [
-            [106, 364],
-            [173, 368],
-            [175, 437],
-            [161, 526],
-            [153, 609],
-            [91, 609],
-            [86, 550],
+            -r0 - 6,
+            0,
+            -w - 6,
+            length * 0.45,
+            -r1 - 6,
+            length,
+            r1 + 6,
+            length,
+            w + 6,
+            length * 0.45,
+            r0 + 6,
+            0,
           ],
-          () => copy(85, 363, 94, 248),
+          ink,
         );
-        c.restore();
-        // Complete the inner trouser seam where the source legs meet.
-        c.fillStyle = '#201b2b';
-        poly([
-          [31, -15],
-          [40, -12],
-          [40, 43],
-          [29, 107],
-          [25, 102],
-          [33, 37],
-        ]);
-        c.fill();
-      });
-      circle(knee.x, knee.y, 26, '#323044');
-      bone(knee, ankle, 202, -s, () => {
-        c.save();
-        c.translate(-114, -592);
-        clip(
-          [
-            [90, 568],
-            [153, 568],
-            [146, 724],
-            [145, 801],
-            [83, 801],
-            [76, 659],
-          ],
-          () => copy(74, 568, 82, 236),
-        );
-        c.restore();
-      });
-      let tilt =
-        curve(runNow ? [-13, 0, 5, 26, 58, 78, 60, 21] : [-12, 0, 0, 5, 25, 49, 36, 4], phase) *
-        rad *
-        side;
-      at(ankle.x, ankle.y, tilt, () => {
-        if (dir === 2) copy(810, 780, 130, 86, -39, -12);
-        else if (dir === 1) copy(532, 779, 114, 86, -33, -12);
-        else if (dir === 3) copy(1228, 779, 111, 86, -33, -12);
-        else {
-          c.scale(-s, 1);
-          if (dir === 0) copy(62, 778, 77, 87, -52, -12);
-          else copy(1490, 777, 73, 87, -46, -12);
-        }
-      });
-      c.restore();
-    }
-    function arm(l) {
-      let { sign: s, upper, lower } = l;
-      const root = point(s * 83 + side * s * 6, lean * 194, -191);
-      const elbow = point(s * 106, lean * 194 + 123 * sin(upper), -191 + 123 * cos(upper));
-      const hand = point(
-        s * 99,
-        lean * 194 + 123 * sin(upper) + 113 * sin(lower),
-        -191 + 123 * cos(upper) + 113 * cos(lower),
-      );
-      const far = s === 1 && side > 0.1;
-      c.save();
-      if (far) c.filter = 'brightness(85%)';
-      // Antebraço e mão em continuidade com o cotovelo
-      bone(elbow, hand, 100, -s, () => {
-        copy(48, 315, 61, 93, -29, -9, 61, 98);
-        if (!runNow) copy(48, 396, 51, 99, -25, 79);
-        else {
-          copy(48, 395, 51, 53, -25, 79);
-          circle(-1, 127, 22, '#2d1c2c');
-          circle(-2, 124, 18, '#e5a272');
-          circle(-7, 119, 12, '#ffcf95');
-        }
-      });
-      bone(root, elbow, 118, -s, () => {
-        c.save();
-        c.translate(-88, -204);
-        circle(91, 215, 34, '#321d2c');
-        circle(91, 215, 29, '#f8dfb1');
-        clip(
-          [
-            [36, 180],
-            [94, 181],
-            [115, 194],
-            [120, 257],
-            [118, 301],
-            [110, 335],
-            [39, 335],
-          ],
-          () => copy(38, 175, 85, 166),
-        );
-        c.restore();
-      });
-      c.restore();
-    }
-    function body() {
-      at(torso.x, torso.y, side * lean, () => {
-        c.translate(-m, -393);
-        c.fillStyle = '#292538';
-        c.fillRect(m - 51, 327, 105, 87);
-        c.fillStyle = '#353247';
-        c.fillRect(m - 43, 363, 88, 45);
-        if (dir === 2 || dir === 3) {
-          c.fillStyle = '#302033';
-          c.fillRect(m - 53, 209, 79, 150);
-          c.fillStyle = '#dcc19f';
-          c.fillRect(m - 46, 198, 66, 145);
-        }
-        clip(masks[dir], () => copy(m - 130, 150, 260, 253));
-        if (dir === 2) {
-          c.fillStyle = '#ead1af';
-          c.fillRect(839, 187, 43, 151);
-          c.fillStyle = '#c09a80';
-          poly([
-            [835, 330],
-            [882, 259],
-            [868, 331],
-          ]);
-          c.fill();
-          copy(493, 343, 53, 19, 834, 343, 53, 19);
-        }
-        if (dir === 0) copy(205, 360, 52, 57);
-        if (dir === 2) copy(885, 359, 53, 59);
-        if (dir === 4) copy(1513, 360, 55, 60);
-        // Cabeça estabilizada independentemente do balanço dos ombros.
-        at(m, 160, -side * lean * 0.53, () => {
-          let dx = runNow ? 9 * side : 0;
-          c.translate(-m + dx, -160 + 4 * sin(t * 4 * PI));
-          copy(m - 86, 10, 172, 154);
-        });
-      });
-    }
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.clearRect(0, 0, cell.width, cell.height);
-    c.translate(cell.width / 2, 160 * 7);
-    c.scale(d > 4 ? -1.13 : 1.13, 1.13);
-    c.translate(0, -861);
-    if (idle) {
-      const shift = 6 * breath;
-      copy(m - 154, 490, 308, 382, -154, 490);
-      copy(m - 154, 160, 308, 330, -154, 160 + shift, 308, 330 - shift);
-      copy(m - 154, 10, 308, 150, -154, 10 + shift);
-      if (t === 0.75 && dir <= 1) {
-        c.fillStyle = '#533128';
-        for (const x of dir === 0 ? [-16, 17] : [18, 42]) c.fillRect(x - 6, 97 + shift, 11, 5);
-      }
-    } else {
-      leg(limbs[1]);
-      leg(limbs[0]);
-      if (side > 0.1) {
-        arm(limbs[1]);
-        body();
-        arm(limbs[0]);
-      } else if (dir === 0) {
-        body();
-        arm(limbs[0]);
-        arm(limbs[1]);
+        oval({ x: 0, y: 0 }, r0 + 6, r0 + 6, ink);
+        oval({ x: 0, y: length }, r1 + 6, r1 + 6, ink);
       } else {
-        arm(limbs[0]);
-        arm(limbs[1]);
-        body();
+        oval({ x: 0, y: 0 }, r0, r0, fill);
+        oval({ x: 0, y: length }, r1, r1, fill);
+        poly([-r0, 0, -w, length * 0.45, -r1, length, r1, length, w, length * 0.45, r0, 0], fill);
+        poly(
+          [
+            r0 * 0.65,
+            -4,
+            w * 0.96,
+            length * 0.45,
+            r1,
+            length,
+            r1 * 0.3,
+            length,
+            r1 * 0.57,
+            length * 0.6,
+          ],
+          shadow,
+        );
+        poly(
+          [
+            -r0 * 0.8,
+            0,
+            -w * 0.86,
+            length * 0.46,
+            -r1 * 0.78,
+            length * 0.78,
+            -w * 0.45,
+            length * 0.42,
+            -r0 * 0.34,
+            0,
+          ],
+          light,
+        );
+        if (cloth) {
+          poly(
+            [
+              -r1,
+              length - 15,
+              w * 0.52,
+              length * 0.65,
+              -r1 * 0.13,
+              length - 11,
+              r1 * 0.74,
+              length - 3,
+              -r1,
+              length + 4,
+            ],
+            shadow,
+          );
+          poly(
+            [-r1, length - 25, -r1 * 0.5, length - 38, r1 * 0.38, length * 0.62, -r1 * 0.6, length - 28],
+            light,
+          );
+        }
       }
+    });
+  }
+  for (const edge of [true, false]) {
+    section(a, b, radii[0], radii[1], edge);
+    section(b, c, radii[1], radii[2], edge);
+  }
+}
+// Centros das cinco vistas na prancha.
+const centers = [178, 543, 877, 1234, 1595];
+const chest = [
+  [
+    104, 176, 247, 176, 257, 253, 243, 330, 267, 417, 244, 404, 228, 435, 218, 426, 205, 466, 178, 430,
+    153, 449, 134, 396, 110, 427, 88, 423, 107, 348, 106, 264,
+  ],
+  [
+    486, 170, 588, 176, 626, 228, 604, 311, 601, 354, 619, 422, 606, 409, 590, 450, 577, 465, 562, 439,
+    544, 439, 521, 393, 493, 426, 463, 412, 482, 351, 482, 265,
+  ],
+  [
+    826, 172, 892, 170, 949, 226, 945, 344, 956, 449, 934, 429, 922, 451, 899, 425, 862, 433, 823, 455,
+    806, 474, 819, 374, 828, 305,
+  ],
+  [
+    1188, 170, 1284, 170, 1308, 211, 1271, 302, 1298, 417, 1271, 398, 1240, 450, 1227, 438, 1210, 459,
+    1199, 440, 1177, 469, 1169, 415, 1176, 340, 1149, 242,
+  ],
+  [
+    1508, 172, 1670, 172, 1685, 221, 1657, 337, 1684, 431, 1653, 406, 1632, 440, 1614, 457, 1596, 441,
+    1570, 462, 1553, 472, 1530, 406, 1504, 433, 1527, 346, 1526, 245,
+  ],
+];
+function body(dir, hip, lean, breath, tilt, bob) {
+  const m = centers[dir];
+  at(hip, lean, () => {
+    g.translate(-m, -429);
+    // O tecido sob o braço também precisa existir no perfil.
+    const w = [74, 68, 55, 68, 74][dir];
+    poly([m - w, 429, m - w, 233, m - 43, 186, m + 42, 186, m + w, 234, m + w, 429], pants, 5);
+    poly(
+      [m - w, 380, m - w, 217, m - 33, 178, m + 34, 178, m + w, 240, m + w, 369, m + 39, 404, m, 421],
+      fabric,
+      6,
+    );
+    g.save();
+    g.translate(0, 429);
+    g.scale(1, 1 + breath / 255);
+    g.translate(0, -429);
+    poly(chest[dir]);
+    g.clip();
+    g.drawImage(img, m - 142, 164, 284, 320, m - 142, 164, 284, 320);
+    if (dir === 2) {
+      poly(
+        [814, 219, 876, 226, 870, 321, 883, 376, 861, 419, 843, 433, 827, 452, 812, 420, 819, 344],
+        fabric,
+        5,
+      );
+      poly([816, 298, 875, 249, 832, 330, 853, 318, 817, 369], '#aa8576');
+      poly([819, 381, 916, 328, 880, 378, 898, 370, 835, 404], '#b9957e');
+      poly(
+        [878, 214, 886, 288, 871, 319, 864, 414, 879, 424, 900, 424, 875, 395, 879, 326, 894, 251],
+        fabric,
+      );
     }
-    sheet.imageSmoothingQuality = 'high';
-    sheet.drawImage(cell, Math.round(t * N) * W, d * H, W, H);
+    g.restore();
+    // A cabeça acompanha o pescoço e compensa parte da inclinação.
+    at({ x: m, y: 183 - breath + bob }, tilt, () => {
+      poly([-34, -40, 28, -41, 29, 9, 2, 23, -32, 10], dir >= 3 ? '#a46953' : '#dc8c61');
+      g.drawImage(img, m - 96, 12, 192, 162, -96, -171, 192, 162);
+    });
+  });
+}
+const toes = [
+  [60, 738, 80, 113, 49],
+  [533, 737, 119, 105, 38],
+  [807, 741, 130, 111, 39],
+  [1221, 737, 118, 114, 36],
+  [1481, 740, 76, 111, 43],
+];
+function boot(p, dir, angle, s) {
+  const [x, y, w, h, ax] = toes[dir];
+  at(p, angle, () => {
+    if (dir === 0 || dir === 4) g.scale(-s, 1);
+    g.drawImage(img, x, y, w, h, -ax, 55 - h, w, h);
+  });
+}
+// Um plano de flexão por perna. A posição do joelho é a interseção de
+// dois círculos no plano do passo, antes da projeção nas oito direções.
+function leg(l, dir, project, drop) {
+  const { s, far, f, z, lift, ankleAngle } = l;
+  const root = project(43 * s, 0, 0);
+  let u, v, ankle;
+  if (drop) {
+    u = 180 * sin(l.thigh);
+    v = 180 * cos(l.thigh);
+    ankle = project(55 * s, u + 181 * sin(l.calf), v + 181 * cos(l.calf));
+  } else {
+    const d = hypot(f, z),
+      offset = sqrt(max(0, (lift > 50 ? 176.5 : 184) ** 2 - (d * 0.5) ** 2)) / d;
+    u = f * 0.5 + z * offset;
+    v = z * 0.5 - f * offset;
+    ankle = project(s * lift, f, z);
   }
-  let sheets = [];
-  for (let a = 0; a < 3; a++) {
-    sheet.clearRect(0, 0, W * N, H * 8);
-    for (let d = 0; d < 8; d++) for (let i = 0; i < N; i++) frame(d, i / N, a);
-    sheets.push(atlas.toDataURL().split(',')[1]);
+  const knee = project(51 * s, u, v);
+  limb(root, knee, ankle, [42, 33, 26], true, far);
+  at(knee, -atan2(ankle.x - knee.x, ankle.y - knee.y), () => {
+    if (dir <= 2 && s === 1) {
+      poly([-31, 2, 24, -14, 15, 11, -8, 13], '#c07e59', 6);
+      poly([-16, 0, 17, -8, 7, 3], skin);
+    } else poly([-31, -4, 31, -16, 22, -5, -24, 11], dark);
+  });
+  boot(ankle, dir, ankleAngle, s);
+  // Punho da calça cobrindo a borda da bota.
+  const cuff = { x: ankle.x + 0.26 * (knee.x - ankle.x), y: ankle.y + 0.26 * (knee.y - ankle.y) };
+  at(cuff, -atan2(ankle.x - knee.x, ankle.y - knee.y), () => {
+    poly([-32, -15, -35, 4, -25, 14, 24, 13, 33, 6, 30, -20, 12, -12], far ? dark : '#302b42', 5);
+    poly([-29, -13, -8, -5, 20, -11, -12, 2, -24, 0], far ? pants : '#51485a');
+  });
+}
+function arm(l, project, root, relaxed) {
+  const { s, upper, lower, far } = l;
+  const joint = (height, x, y) => {
+    const off = project(height * s, x, y);
+    return { x: root.x + off.x - project(0, 0, 0).x, y: root.y + off.y - project(0, 0, 0).y };
+  };
+  const elbow = joint(15, 110 * sin(upper), 110 * cos(upper));
+  const wrist = joint(16, 110 * sin(upper) + 106 * sin(lower), 110 * cos(upper) + 106 * cos(lower));
+  limb(root, elbow, wrist, [30, 23, 17], false, far);
+  at(wrist, -atan2(wrist.x - elbow.x, wrist.y - elbow.y), () => {
+    g.scale(-s, 1);
+    const len = relaxed ? 63 : 44;
+    poly(
+      [-16, -6, -23, 17, -19, len - 9, -4, len + 4, 14, len - 2, 21, 14, 16, -7],
+      far ? '#c17e55' : skin,
+      6,
+    );
+    poly([-14, -8, -16, 30, -9, len - 11, -3, len - 7, 2, -8], far ? '#de9168' : '#ffbf88');
+    poly([5, 3, 21, 9, 21, 30, 12, 30, 6, 21], far ? '#aa674c' : '#e99a6e', 4);
+  });
+  at(root, -atan2(elbow.x - root.x, elbow.y - root.y), () => {
+    g.scale(-s, 1);
+    poly(
+      [
+        -32, -14, -13, -31, 16, -33, 37, -15, 42, 51, 39, 84, 20, 66, 12, 81, 1, 63, -13, 77, -18, 60,
+        -40, 76, -35, 42,
+      ],
+      far ? '#b29681' : fabric,
+      6,
+    );
+    poly([-32, 22, -22, 57, -3, 29, -10, 65, -17, 53, -33, 62], far ? '#876453' : '#b89781');
+    poly([33, -10, 22, 54, 39, 79, 36, 28], far ? '#76584c' : '#98746a');
+    poly([-27, 7, -15, -10, 8, -7, 2, 9, -17, 18], far ? '#ad6945' : skin, 4);
+    poly([-25, 28, 22, 8, 18, 19, -20, 35], far ? '#d3b595' : '#fff1c9');
+  });
+}
+function pose(d, t, action, drop = null) {
+  const dir = min(d, 8 - d),
+    v = (dir * PI) / 4,
+    side = sin(v),
+    depth = cos(v);
+  const idle = action === 0,
+    running = action === 2;
+  const cycle = running ? run : walk,
+    a = t * PI * 2,
+    beat = cos(2 * a);
+  const lean = drop
+    ? (drop[0] * PI) / 180
+    : side * (idle ? 0 : running ? 0.207 + 0.026 * beat : 0.053 + 0.01 * beat);
+  const breath = idle ? 5 * cos(a) : 1.5 * beat;
+  const hip = {
+    x: drop || idle ? 0 : depth * 9 * sin(a),
+    y: drop ? 0 : idle ? -408 : -curve(cycle[3], 2 * t),
+  };
+  const project = (u, f, h) => ({
+    x: hip.x + u * depth + f * side,
+    y: hip.y + h + (f * depth - u * side) * (drop ? 0 : 0.216),
+  });
+  const limbs = [1, -1].map((s, i) => {
+    const p = t + i * 0.5;
+    // O braço avança quando a perna do mesmo lado recua.
+    const swing = -cos(2 * PI * (p + 0.04)),
+      back = running ? 0.96 : 0.51;
+    const armAngle = idle ? -0.035 + 0.025 * sin(a) : back * swing - (running ? 0.24 : 0.08);
+    const delta = drop ? drop.slice(i ? 5 : 1, i ? 9 : 5).map((n) => (n * PI) / 180) : [];
+    return {
+      s,
+      far: i === 0 && dir !== 0 && dir !== 4,
+      f: idle ? 0 : curve(cycle[0], p),
+      z: idle ? 353 : -hip.y - curve(cycle[1], p),
+      lift: idle ? 60 : 48,
+      ankleAngle: drop ? PI / 2 - delta[1] - 0.94 : idle ? 0 : (side * curve(cycle[2], p) * PI) / 180,
+      upper: drop ? delta[2] : armAngle,
+      lower: drop
+        ? delta[3]
+        : armAngle + (idle ? 0.1 : running ? 1.47 + 0.08 * swing : 0.32 + 0.13 * swing),
+      thigh: delta[0],
+      calf: delta[1],
+    };
+  });
+  const paintArm = (l) => {
+    // O ombro é transformado junto com o tronco, inclusive na queda.
+    const dx = l.s * 96 * depth,
+      dy = -201 - breath - l.s * side * 13;
+    const root = {
+      x: hip.x + dx * cos(lean) - dy * sin(lean),
+      y: hip.y + dx * sin(lean) + dy * cos(lean),
+    };
+    arm(l, project, root, idle);
+  };
+  const paintBody = () =>
+    body(dir, hip, lean, breath, drop ? (drop[9] * PI) / 180 : -lean * 0.57, idle ? 0 : beat * 2);
+  if (dir === 0 || dir === 4) limbs.sort((a, b) => (a.f - b.f) * depth);
+  leg(limbs[0], dir, project, drop);
+  leg(limbs[1], dir, project, drop);
+  if (dir === 4) {
+    limbs.forEach(paintArm);
+    paintBody();
+  } else if (dir === 0) {
+    paintBody();
+    limbs.forEach(paintArm);
+  } else {
+    paintArm(limbs[0]);
+    paintBody();
+    paintArm(limbs[1]);
   }
-  return sheets;
+}
+// Inclinação, coxa, canela, braço e antebraço de cada lado, nuca.
+// A mão tenta alcançar a borda, depois protege o rosto na descida.
+const keys = [
+  [0, 4, 25, 16, -32, -3, -19, -34, 21, 42, -2],
+  [5, 9, 45, 36, -72, -25, -18, -42, 47, 82, 4],
+  [10, -16, 56, 43, -101, -75, 16, -3, 104, 137, 13],
+  [15, -42, 75, 56, -89, -116, 66, 40, 126, 147, 21],
+  [18, -52, 79, 60, -30, -62, 93, 41, 79, 142, 32],
+  [22, -25, 92, 53, -27, -55, 112, 29, 47, 115, 25],
+  [27, -37, 87, 55, -45, -32, 101, 32, 59, 133, 32],
+  [31, -21, 85, 51, -13, -65, 118, 31, 57, 128, 21],
+  [35, -35, 92, 52, -38, -18, 105, 37, 63, 139, 30],
+  [39, -48, 98, 65, -43, -8, 113, 56, 73, 145, 26],
+  [43, -66, 111, 78, -33, -70, 127, 65, 80, 136, 34],
+  [47, -88, 104, 76, -59, -98, 117, 62, 86, 115, 6],
+  [52, -74, 111, 83, -70, -101, 102, 79, 78, 120, 14],
+  [57, -87, 96, 86, -87, -91, 113, 66, 79, 90, -3],
+  [63, -88, 91, 89, -87, -91, 106, 73, 80, 91, -2],
+];
+function fall(index) {
+  const k = keys.findIndex((row) => row[0] >= index),
+    b = keys[k],
+    a = keys[max(0, k - 1)];
+  const t = (index - a[0]) / max(1, b[0] - a[0]);
+  return a.slice(1).map((n, i) => n + (b[i + 1] - n) * t);
+}
+async function render(action, name) {
+  const falling = action === 3,
+    cols = falling ? 8 : frames;
+  const w = falling ? 240 : width,
+    h = falling ? 224 : height;
+  const sheet = createCanvas(w * cols, h * 8),
+    c = sheet.getContext('2d');
+  const factor = 4,
+    scale = falling ? 0.179 : unit;
+  canvas.width = w * factor;
+  canvas.height = h * factor;
+  for (let row = 0; row < 8; row++)
+    for (let i = 0; i < cols; i++) {
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, canvas.width, canvas.height);
+      g.lineJoin = 'round';
+      g.lineCap = 'round';
+      g.translate(canvas.width / 2, falling ? canvas.height / 2 : 160 * factor);
+      g.scale((!falling && row > 4 ? -1 : 1) * factor * scale, factor * scale);
+      pose(falling ? 2 : row, i / cols, action, falling ? fall(row * cols + i) : null);
+      c.imageSmoothingQuality = 'high';
+      c.drawImage(canvas, i * w, row * h, w, h);
+    }
+  await sharp(sheet.toBuffer('image/png'))
+    .png({ palette: true, colours: 224, dither: 0, effort: 7 })
+    .toFile('../assets/' + name + '.png');
 }
 (async () => {
-  const src =
-    'data:image/png;base64,' +
-    (await (await recortar('modelo.png')).png().toBuffer()).toString('base64');
-
-  {
-    const images = await compor(src);
-    for (const [n, base64] of images.entries()) {
-      const name = ['repouso', 'caminhada', 'corrida'][n];
-      await sharp(Buffer.from(base64, 'base64'))
-        .png({ palette: true, colours: 240, dither: 0 })
-        .toFile('../assets/' + name + '.png');
-    }
-    await sharp(Buffer.from(src.split(',')[1], 'base64'))
-      .extract({ left: 421, top: 0, width: 224, height: 226 })
-      .resize(192, 192)
-      .png()
-      .toFile('../assets/rosto.png');
-  }
+  img = await loadImage('modelo.png');
+  for (const [i, name] of ['repouso', 'caminhada', 'corrida', 'queda'].entries()) await render(i, name);
+  await sharp('modelo.png')
+    .extract({ left: 424, top: 11, width: 225, height: 225 })
+    .resize(192)
+    .png({ palette: true, colours: 224, dither: 0 })
+    .toFile('../assets/rosto.png');
 })();
