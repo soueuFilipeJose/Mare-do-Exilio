@@ -1,10 +1,10 @@
 # Maré do Exílio
 
-**Demonstração • Praia do Sul e Mata das Vigias**
+**Demonstração • Praia do Sul, Mata das Vigias e Vila do Vale**
 
 Deixaram você numa ilha deserta. A ordem de exílio dizia isso com todas as letras. Então quem deixou marcas de balde na pedra da cachoeira?
 
-[**Jogar no navegador**](https://soueufilipejose.github.io/Mare-do-Exilio/) · [Testar o cenário 2](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2) · [Ir direto à caverna](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2&inicio=gruta) · [Ver a queda e o despertar](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2&inicio=gruta&cena=1) · [Baixar o projeto](https://github.com/soueuFilipeJose/Mare-do-Exilio/archive/refs/heads/main.zip)
+[**Jogar no navegador**](https://soueufilipejose.github.io/Mare-do-Exilio/) · [Testar o cenário 2](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2) · [Ir direto à caverna](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2&inicio=gruta) · [Ver a queda e o despertar](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2&inicio=gruta&cena=1) · [Sair da tenda](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=tenda) · [Explorar a vila](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3) · [Baixar o projeto](https://github.com/soueuFilipeJose/Mare-do-Exilio/archive/refs/heads/main.zip)
 
 ![O exilado em repouso, caminhada e corrida](assets/exilado.gif)
 
@@ -18,9 +18,17 @@ O laço vermelho marca a bifurcação. A trilha da esquerda leva à nascente e a
 
 ## No fundo do vale
 
-[Entrar na gruta e ver a cena](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2&inicio=gruta&cena=1). Escolha **Entrar com som** para ouvir a queda e o despertar no vale. Ao abrir os olhos, você encontra duas colhedoras perto da vila. Toque na caixa de diálogo ou pressione **E**, **Espaço** ou **Enter** para avançar. As falas esperam por você. Depois da conversa, você pode rever a cena ou voltar à mata no instante anterior à queda.
+[Entrar na gruta e ver a cena](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2&inicio=gruta&cena=1). Escolha **Entrar com som** para ouvir a queda e o despertar no vale. Ao abrir os olhos, você encontra duas colhedoras perto da vila. Toque na caixa de diálogo ou pressione **E**, **Espaço** ou **Enter** para avançar. As falas esperam por você. Depois da última fala, o exilado fecha os olhos. A próxima cena começa na manhã seguinte.
 
-O link de teste com `?cenario=2` começa na mata e usa um salvamento separado. O atalho com `?cenario=2&inicio=gruta` sempre começa na entrada da caverna e mantém os outros dois salvamentos intactos. Para continuar a partida principal, use **Jogar no navegador**.
+O link de teste com `?cenario=2` começa na mata e usa um salvamento separado. O atalho com `?cenario=2&inicio=gruta` sempre começa na entrada da caverna e mantém os outros salvamentos intactos. Para continuar a partida principal, use **Jogar no navegador**.
+
+## Cenário 3 • Vila do Vale
+
+Ao despertar na tenda central, o exilado ajusta os óculos e afasta a lona. Você retoma o controle assim que ele termina de sair. Se já concluiu o resgate em uma versão anterior, abra o diário e escolha **Seguir para a vila**.
+
+Passe entre as tendas e siga as marcas no chão. A trilha do norte sobe até o palácio escavado no morro. A leste, a paliçada protege a entrada do vale. É possível chegar aos dois acessos e examinar as portas. Ambos permanecem fechados nesta versão. A vila ainda não tem NPCs.
+
+O [atalho da tenda](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=tenda) começa pela cena e o [atalho da vila](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3) abre direto na exploração. Os dois usam uma partida de teste separada da campanha. Para pular a cena, use **Pular** ou **Espaço**. Para assistir novamente, escolha **Rever a saída da tenda** no menu de pausa.
 
 ## Controles
 
@@ -59,9 +67,11 @@ Após extrair o ZIP, abra `index.html` com a pasta `assets` ao lado. Também é 
 - `assets/praia/areia.png` é a textura de 640 × 640 da praia. Ela se repete nas duas direções. As árvores, pedras, plantas, madeiras, conchas e peças interativas ficam em PNGs separados na [pasta da praia](assets/praia).
 - `cenario.js` distribui as peças, ajusta as proporções e gera as colisões. Em `add('graveto', 682, 752, 40)`, os dois primeiros números indicam a posição na grade e o último define a largura em pixels do mundo. A altura acompanha a proporção do arquivo. Ao trocar uma peça, mantenha a transparência e a posição da base.
 - `praia.js` define a área de 4.992 × 3.328 unidades, desenha o chão, as sombras, a vegetação e o mar animado. A grade de posições usa um passo de 3,25 unidades. Esse passo se aplica às coordenadas. Os objetos preservam sua resolução. A arte da Enseada do Véu continua em `assets/enseada.webp` para uso futuro.
-- `mata.js` define as trilhas, o riacho, a ponte, a caverna e os pontos de interação do mapa de 3.456 × 3.456. As texturas WebP e os objetos PNG ficam em [assets/mata](assets/mata). O jogo carrega os recursos novos na primeira entrada na mata. Os dois mapas compartilham a função de composição de objetos e o cache de terreno.
+- `mata.js` define as trilhas, o riacho, a ponte, a caverna e os pontos de interação do mapa de 3.456 × 3.456. As texturas WebP e os objetos PNG ficam em [assets/mata](assets/mata). O jogo carrega os recursos novos na primeira entrada na mata. Os três mapas compartilham a função de composição de objetos e o cache de terreno.
 - `desfiladeiro.js` controla a caminhada, a câmera, a queda e o som das pedras. O apagão acontece enquanto o exilado ainda escorrega. As imagens da sequência são carregadas na entrada da gruta ou ao abrir o atalho da cena.
 - `despertar.js` contém as falas em `lines` e anima a visão do exilado, as folhas, as mechas, os olhares e a articulação das bocas sobre [a arte do vale](assets/mata/colheita.webp). Os recortes das duas figuras ficam em memória durante a cena. O ambiente sonoro fica em [vale.mp3](assets/mata/vale.mp3).
+- `vila.js` define o mapa de 2.496 × 2.496 unidades. O desenho dos caminhos também controla a distribuição de plantas e pedras. A curva da paliçada define o limite para a caminhada. O morro, as estacas, as tendas e os suportes de armas são peças independentes em [assets/vila](assets/vila).
+- `amanhecer.js` anima os olhos, as mãos, a armação dos óculos e a lona. A caminhada final usa a mesma folha de movimento da exploração.
 - `vento.js` controla o ritmo e a flexibilidade das plantas em `profiles`. Para substituir um dos três modelos de coqueiro, ajuste também os contornos e os eixos das folhas em `palmas` e `troncos`. As coordenadas estão em pixels da imagem original.
 - `ondas.js` calcula a parte visível do mar. Pelo site, esse cálculo roda em um Web Worker. Ao abrir o arquivo localmente, o jogo executa a mesma simulação na página.
 - `jogo.js` contém a navegação, os controles, as interações e a lógica de exploração. As conexões entre células são calculadas ao carregar o cenário. As colisões ficam na base dos objetos, mesmo com as folhas em movimento.

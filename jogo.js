@@ -30,7 +30,8 @@
     new Promise((done, fail) => {
       const img = (images[id] = new Image());
       img.onload = () => {
-        if (typeof id === 'string' && id !== 'colheita') images[id] = artwork(img);
+        if (typeof id === 'string' && !['colheita', 'leito', 'lona', 'livre'].includes(id))
+          images[id] = artwork(img);
         done();
       };
       img.onerror = fail;
@@ -40,11 +41,15 @@
   const params = new URLSearchParams(location.search);
   const previewForest = params.get('cenario') === '2';
   const previewCave = previewForest && params.get('inicio') === 'gruta';
-  const storageKey = previewCave
-      ? 'mare.exilio.gruta.teste.1'
-      : previewForest
-        ? 'mare.exilio.mata.teste.1'
-        : 'mare.exilio.praia-sul.1',
+  const previewVillage = params.get('cenario') === '3';
+  const fromTent = previewVillage && params.get('inicio') === 'tenda';
+  const storageKey = previewVillage
+      ? 'mare.exilio.vila.teste.1'
+      : previewCave
+        ? 'mare.exilio.gruta.teste.1'
+        : previewForest
+          ? 'mare.exilio.mata.teste.1'
+          : 'mare.exilio.praia-sul.1',
     initial = () => ({
       wood: [],
       flint: false,
@@ -123,6 +128,7 @@
   const sites = mata.places,
     locations = Object.values(sites);
   function active() {
+    if (map === vila) return vila.places;
     if (map === mata) return locations;
     return [
       ...(count() < 3 ? woodLeft() : []),
@@ -135,8 +141,9 @@
     ];
   }
   function goal() {
+    if (map === vila) return ['Explore a vila', '', null];
     if (map === mata) {
-      if (state.rescued) return ['Explore a mata ou reveja a queda', '', null];
+      if (state.rescued) return ['Vá à vila pelo diário', '', null];
       if (!state.crossed) {
         if (!state.ribbon) return ['Examine o laço vermelho', '', sites.laço];
         return ['Atravesse a ponte e veja o sinal', '', sites.ponte];
@@ -154,7 +161,7 @@
     const [label, n] = goal();
     $('goal').textContent = label;
     $('count').textContent = n;
-    const name = map === mata ? 'Mata das Vigias' : 'Praia do Sul';
+    const name = map === vila ? 'Vila do Vale' : map === mata ? 'Mata das Vigias' : 'Praia do Sul';
     $('game').dataset.scene = state.area;
     $('profile').querySelector('strong').textContent = name;
     document.title = 'Maré do Exílio • ' + name;
@@ -164,22 +171,58 @@
     );
     sites.gruta.action = state.rescued ? 'Rever a queda' : 'Entrar na caverna';
     trail.action = state.end ? 'Entrar na mata' : 'Olhar a trilha';
-    $('when').textContent = state.end
-      ? 'Dia 3 · Manhã'
-      : state.fire
-        ? 'Dia 3 · Alvorada'
-        : 'Dia 1 · Manhã';
+    $('when').textContent =
+      map === vila
+        ? 'Dia 4 · Manhã'
+        : state.end
+          ? 'Dia 3 · Manhã'
+          : state.fire
+            ? 'Dia 3 · Alvorada'
+            : 'Dia 1 · Manhã';
   }
   function save() {
     if (mode === 'loading') return;
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ ...state, x: hero.x, y: hero.y, d: hero.d }));
+      const { x, y, d } = mode === 'exit' ? vila.spawn : hero;
+      localStorage.setItem(storageKey, JSON.stringify({ ...state, x, y, d }));
     } catch {}
   }
-  let forestReady;
+  let forestReady, villageReady, tentReady;
+  function loadVillage() {
+    if (!villageReady)
+      villageReady = Promise.all([
+        previewVillage ? loadForestSprites(vila.mataSprites) : loadForest(),
+        ...vila.arquivos.map((name) => load(name, 'vila/' + name + '.webp')),
+      ])
+        .then(() => vila.prepare(images, ctx))
+        .catch((e) => {
+          villageReady = null;
+          throw e;
+        });
+    return villageReady;
+  }
+  function loadTent() {
+    if (!tentReady)
+      tentReady = Promise.all([
+        loadVillage(),
+        load('leito', 'vila/leito.webp'),
+        load('lona', 'vila/lona.webp'),
+        load('livre', 'vila/rosto-livre.webp'),
+      ]).then(
+        () => true,
+        () => {
+          tentReady = null;
+          return false;
+        },
+      );
+    return tentReady;
+  }
+  function loadForestSprites(files) {
+    return Promise.all(files.map((file) => load(file.split('.')[0], 'mata/' + file)));
+  }
   function loadForest() {
     if (!forestReady) {
-      forestReady = Promise.all(mata.arquivos.map((file) => load(file.split('.')[0], 'mata/' + file)))
+      forestReady = loadForestSprites(mata.arquivos)
         .then(() => mata.prepare(images, ctx))
         .catch((err) => {
           forestReady = null;
@@ -193,7 +236,8 @@
       map = next;
       buildRoutes();
     }
-    state.area = map === mata ? 'mata' : 'praia-sul';
+    if (map !== vila && !showingMovie) valley?.pause();
+    state.area = map === vila ? 'vila' : map === mata ? 'mata' : 'praia-sul';
     steps.length = 0;
     near = null;
     $('act').hidden = $('marker').hidden = $('notice').hidden = true;
@@ -252,13 +296,24 @@
         Object.assign(state, { x: s.x, y: s.y, d: s.d });
       }
     } catch {}
-    if (previewCave) state = forestTest();
+    if (previewVillage) {
+      if (fromTent || state.area !== 'vila')
+        state = {
+          ...forestTest(),
+          area: 'vila',
+          rescued: true,
+          ribbon: true,
+          crossed: true,
+          ...vila.spawn,
+        };
+    } else if (previewCave) state = forestTest();
     else if (previewForest) {
       if (state.x === undefined) state = forestTest();
       else if (state.area !== 'mata') Object.assign(state, { area: 'mata', ...mata.spawn });
     }
     if (state.area === 'mata') await loadForest();
-    setMap(state.area === 'mata' ? mata : praia);
+    if (state.area === 'vila') await loadVillage();
+    setMap(state.area === 'vila' ? vila : state.area === 'mata' ? mata : praia);
     if (state.x !== undefined) {
       const s = state;
       // Um arquivo antigo pode deixar o exilado sobre uma pedra nova.
@@ -293,8 +348,12 @@
       valley.loop = true;
       valley.volume = 0;
     }
-    if (enabled && !document.hidden && showingMovie && elapsed >= desfiladeiro.wake) {
-      valley.volume = 0.23 * clamp((elapsed - desfiladeiro.wake) / 1.5, 0, 1);
+    if (
+      enabled &&
+      !document.hidden &&
+      (map === vila || (showingMovie && elapsed >= desfiladeiro.wake))
+    ) {
+      valley.volume = map === vila ? 0.17 : 0.23 * clamp((elapsed - desfiladeiro.wake) / 1.5, 0, 1);
       if (valley.paused) valley.play().catch(() => {});
     }
   }
@@ -329,7 +388,7 @@
     if (enabled) {
       context?.resume().catch(() => {});
       music.play().catch(() => {});
-      if (showingMovie) {
+      if (showingMovie || map === vila) {
         if (surf) surf.gain.value = 0;
         forestAmbience();
       }
@@ -360,7 +419,7 @@
     osc.stop(now + duration);
   }
   function walkable(x, y) {
-    if (map === mata) return mata.walkable(x, y);
+    if (map !== praia) return map.walkable(x, y);
     if (!praia.walkable(x, y)) return false;
     if (((x - camp.x) / 48) ** 2 + ((y - camp.y) / 23) ** 2 < 1) return false;
     return true;
@@ -514,6 +573,7 @@
     cancel();
     mode = next;
     $('hud').hidden = mode !== 'play';
+    $('skipTent').hidden = mode !== 'tent';
     $('story').hidden = mode !== 'story';
     $('veil').hidden = mode !== 'night';
   }
@@ -539,9 +599,11 @@
     $('face').hidden = person !== 'Exilado';
     $('next').textContent = story.length
       ? 'Continuar  ▸'
-      : onFinish === enterCave
-        ? 'Entrar  ▸'
-        : 'Fechar  ◆';
+      : showingMovie
+        ? 'Fechar os olhos  ▸'
+        : onFinish === enterCave
+          ? 'Entrar  ▸'
+          : 'Fechar  ◆';
   }
 
   // As ilustrações mais pesadas só são requisitadas ao examinar a caverna.
@@ -590,12 +652,101 @@
     transition('film');
   }
   function awaken() {
+    loadTent();
     say(despertar.lines, () => {
       state.rescued = true;
       updateHUD();
       save();
-      show('end');
+      enterVillage();
     });
+  }
+
+  // A saída termina no próprio mapa, sem interromper a passada na soleira.
+  async function enterVillage() {
+    panel.close();
+    transition('loading');
+    $('loading').hidden = false;
+    const ready = await loadTent();
+    $('loading').hidden = true;
+    showingMovie = false;
+    despertar.release();
+    if (movie) {
+      movie = null;
+      delete images.desfiladeiro;
+      delete images.colheita;
+      delete images.queda;
+    }
+    speech = null;
+    if (!ready) {
+      if (map !== vila) valley?.pause();
+      transition('play');
+      resize();
+      notice('A cena não carregou. Tente de novo pelo diário.');
+      return;
+    }
+    setMap(vila);
+    Object.assign(hero, vila.spawn);
+    state.rescued = true;
+    updateHUD();
+    elapsed = oldTime = 0;
+    music.volume = 0.095;
+    if (surf) surf.gain.value = 0;
+    if (enabled) forestAmbience();
+    transition('tent');
+    resize();
+    screen.setAttribute(
+      'aria-label',
+      'O exilado acorda, afasta a lona da tenda e coloca os óculos contra a luz da manhã.',
+    );
+    save();
+  }
+  function leaveTent() {
+    if (mode !== 'tent' && mode !== 'exit') return;
+    const skipped = mode === 'tent';
+    Object.assign(hero, vila.spawn);
+    transition('play');
+    updateHUD();
+    if (skipped) resize();
+    tentReady = null;
+    delete images.leito;
+    delete images.lona;
+    delete images.livre;
+    save();
+  }
+  $('skipTent').onclick = leaveTent;
+  function tentTick(dt) {
+    if (document.hidden) return;
+    if (mode === 'tent') {
+      if (enabled && master) amanhecer.sound(elapsed, elapsed + dt, context, master);
+      elapsed += dt;
+      if (elapsed < amanhecer.duration) return;
+      elapsed = 0;
+      transition('exit');
+      hero.y = vila.spawn.y - 130;
+      resize();
+    } else elapsed += dt;
+    const distance = min(130, elapsed * 116);
+    const foot = floor(hero.frame / 12);
+    hero.y = vila.spawn.y - 130 + distance;
+    hero.action = 1;
+    hero.frame = ((distance * 24) / 91) % 24;
+    if (floor(hero.frame / 12) !== foot) footfall(0, 1);
+    clock += dt;
+    follow(dt);
+    if (distance >= 130) leaveTent();
+  }
+  function villageOptions() {
+    if (!state.rescued) return;
+    btn(map === vila ? 'Rever a saída da tenda' : 'Seguir para a vila', enterVillage);
+    if (map === vila && !previewVillage)
+      btn('Explorar a mata antes da queda', () => {
+        resume();
+        setMap(mata);
+        Object.assign(hero, { x: 1035, y: 861, d: 4 });
+        updateHUD();
+        resize();
+        save();
+      });
   }
   function exploreForest(o) {
     switch (o.id) {
@@ -648,6 +799,7 @@
     $('act').hidden = true;
     $('notice').hidden = true;
     if (dist(o, hero) > 8) hero.d = direction(o.x - hero.x, o.y - hero.y);
+    if (map === vila) return notice(o.message);
     if (map === mata) return exploreForest(o);
     if (o.index !== undefined) {
       if (state.wood.includes(o.index)) return;
@@ -802,8 +954,10 @@
     };
     if (view === 'menu') {
       top('Maré do Exílio', 'Jogo pausado');
+      if (previewVillage) words('Teste da vila · Progresso separado');
       if (previewForest) words('Teste do cenário 2 · Progresso separado');
       btn('Continuar', resume, 'primary');
+      villageOptions();
       btn('Diário e inventário', () => show('journal'));
       btn('Ver personagem', () => show('preview'));
       btn('Controles', () => show('help'));
@@ -818,7 +972,7 @@
             notice('Tela cheia indisponível.');
           }
         });
-      btn('Recomeçar', () => show('reset'), 'plain');
+      if (!previewVillage) btn('Recomeçar', () => show('reset'), 'plain');
     } else if (view === 'reset') {
       top('Voltar ao início?');
       words(
@@ -852,17 +1006,19 @@
     } else if (view === 'journal') {
       top('Diário do exilado', $('when').textContent);
       words(
-        state.rescued
-          ? 'Caí na gruta da encosta e fui parar no fundo de um vale, no centro da ilha. Duas colhedoras me encontraram. Lia foi buscar ajuda. Nara ficou comigo.'
-          : state.crossed
-            ? 'A trilha dobra para oeste depois da ponte. Talvez encontre um abrigo entre as rochas.'
-            : state.ribbon
-              ? 'A linha vermelha da pena também aparece nos marcos da trilha. Há uma ponte a leste.'
-              : state.end
-                ? 'As vozes sumiram. Segui as pegadas para dentro da mata em busca de um lugar seco.'
-                : state.fire
-                  ? 'Na terceira manhã ouvi um canto na mata. Vi pegadas descalças entre a fogueira e as dunas.'
-                  : 'Me jogaram na água perto da praia. Quando consegui ficar de pé, o barco já ia longe. Preciso de três feixes de lenha seca e da pederneira que deixei na bolsa.',
+        map === vila
+          ? 'Acordei na tenda do meio. Há uma trilha entre as tendas, o portão de madeira e uma escadaria no morro.'
+          : state.rescued
+            ? 'Caí na gruta da encosta e fui parar no fundo de um vale, no centro da ilha. Duas colhedoras me encontraram. Lia foi buscar ajuda. Nara ficou comigo.'
+            : state.crossed
+              ? 'A trilha dobra para oeste depois da ponte. Talvez encontre um abrigo entre as rochas.'
+              : state.ribbon
+                ? 'A linha vermelha da pena também aparece nos marcos da trilha. Há uma ponte a leste.'
+                : state.end
+                  ? 'As vozes sumiram. Segui as pegadas para dentro da mata em busca de um lugar seco.'
+                  : state.fire
+                    ? 'Na terceira manhã ouvi um canto na mata. Vi pegadas descalças entre a fogueira e as dunas.'
+                    : 'Me jogaram na água perto da praia. Quando consegui ficar de pé, o barco já ia longe. Preciso de três feixes de lenha seca e da pederneira que deixei na bolsa.',
       );
       words('Inventário', '', 'h2');
       const item = (n, title) => {
@@ -880,6 +1036,7 @@
       if (state.water) words('Encontrei água doce no riacho.');
       if (state.note) words('“Se ouvir alguém cantando, apague o fogo.”');
       words(goal()[0], 'objective');
+      villageOptions();
       if (map === mata)
         btn('Caminhar até a saída para a praia', () => {
           resume();
@@ -931,14 +1088,6 @@
         'primary',
       );
       btn('Entrar sem som', enterCave);
-    } else if (view === 'end') {
-      top('No fundo do vale', 'Dia 3 · Fim da demonstração');
-      words(
-        'Os passos de Lia se perderam na trilha. Enquanto apertava o lenço contra a minha testa, Nara começou a cantar baixinho. Eu conhecia aquela voz. Era a mesma que eu tinha ouvido na praia.',
-      );
-      btn('Explorar a mata antes da queda', resume, 'primary');
-      btn('Rever a cena', enterCave);
-      btn('Recomeçar', () => show('reset'));
     }
     if (!panel.open) panel.showModal();
     panel.scrollTop = 0;
@@ -975,7 +1124,12 @@
       if ((tab === 'journal' && k === 'KeyJ') || (tab === 'preview' && k === 'KeyP')) resume();
       return;
     }
-    if (showingMovie && k === 'KeyM') {
+    if (mode === 'tent' && (action || k === 'Escape')) {
+      e.preventDefault();
+      leaveTent();
+      return;
+    }
+    if ((showingMovie || mode === 'tent' || mode === 'exit') && k === 'KeyM') {
       audioSwitch(!enabled);
       return;
     }
@@ -1058,14 +1212,15 @@
   function pointer(e) {
     const x = cam.x + (cam.w * e.clientX) / innerWidth,
       y = cam.y + (cam.h * e.clientY) / innerHeight;
-    let obj = active().find(
-      (o) =>
-        (o.lift &&
-          abs(x - o.x) < (o === sites.gruta ? 94 : 46) &&
-          y > o.y - o.lift - 20 &&
-          y < o.y + 16) ||
-        hypot(x - o.x, y - o.y + (o.w ? o.w * 0.34 : 10)) < (o.radius || Math.max(52, o.w * 0.57)) ||
-        (o === trail && abs(x - o.x) < 92 && y < 457),
+    let obj = active().find((o) =>
+      map === vila
+        ? vila.hit(o, x, y)
+        : (o.lift &&
+            abs(x - o.x) < (o === sites.gruta ? 94 : 46) &&
+            y > o.y - o.lift - 20 &&
+            y < o.y + 16) ||
+          hypot(x - o.x, y - o.y + (o.w ? o.w * 0.34 : 10)) < (o.radius || Math.max(52, o.w * 0.57)) ||
+          (o === trail && abs(x - o.x) < 92 && y < 457),
     );
     return { x, y, obj };
   }
@@ -1082,8 +1237,8 @@
     return (round((Math.atan2(x, y) * 4) / PI) + 8) % 8;
   }
   function footfall(dx, dy) {
-    if (map === mata) {
-      effect(mata.deck(hero.x, hero.y) ? 168 : 94, 0.072, 0.035);
+    if (map !== praia) {
+      effect(map === mata && mata.deck(hero.x, hero.y) ? 168 : 94, 0.072, 0.035);
       return;
     }
     let f = hero.frame < 12 ? -1 : 1;
@@ -1098,6 +1253,7 @@
     effect(100 + 25 * Math.random(), 0.09, 0.042);
   }
   function tick(dt) {
+    if (mode === 'tent' || mode === 'exit') return tentTick(dt);
     if (mode === 'film') {
       if (document.hidden) return;
       if (enabled && master) desfiladeiro.sound(elapsed, elapsed + dt, context, master);
@@ -1131,10 +1287,12 @@
     if (mode !== 'play') return;
     clock += dt;
     if (surf && enabled) {
-      const coast = map === mata ? 0 : clamp((hero.y - 440) / 1890, 0, 1);
+      const coast = map !== praia ? 0 : clamp((hero.y - 440) / 1890, 0, 1);
       surf.gain.value =
-        (0.008 + coast * coast * 0.055) *
-        (0.77 - 0.24 * sin(clock * 1.03) + 0.14 * sin(clock * 0.59) ** 2);
+        map === vila
+          ? 0
+          : (0.008 + coast * coast * 0.055) *
+            (0.77 - 0.24 * sin(clock * 1.03) + 0.14 * sin(clock * 0.59) ** 2);
       music.volume = 0.16 - 0.12 * coast;
     }
     if (showUntil && clock > showUntil) {
@@ -1244,7 +1402,10 @@
       map === mata && mode === 'play'
         ? clamp((1580 - hero.x) / 360, 0, 1) * clamp((1160 - hero.y) / 260, 0, 1)
         : 0;
-    const anchor = cam.anchor + look * (cam.h * 0.702 - cam.anchor);
+    const anchor =
+      map === vila
+        ? cam.h * (0.57 + 0.195 * clamp((1380 - hero.y) / 340, 0, 1))
+        : cam.anchor + look * (cam.h * 0.702 - cam.anchor);
     const ty = clamp(hero.y - anchor, 0, map.height - cam.h);
     const k = dt ? 1 - Math.exp(-8.6 * dt) : 1;
     cam.x += (tx - cam.x) * k;
@@ -1252,15 +1413,28 @@
   }
   function resize() {
     const ratio = innerWidth / innerHeight;
-    const h = min(map.width / ratio, ratio < 0.69 ? 952 : ratio >= 1.9 && innerHeight < 540 ? 736 : 804);
+    const h = min(
+      map.width / ratio,
+      map === vila
+        ? ratio < 0.7
+          ? 1040
+          : ratio >= 1.95
+            ? 798
+            : 912
+        : ratio < 0.69
+          ? 952
+          : ratio >= 1.9 && innerHeight < 540
+            ? 736
+            : 804,
+    );
     cam = { w: h * ratio, h, anchor: min(442, h * 0.58), x: 0, y: 0 };
     // Um pixel do mapa por pixel do Canvas. O navegador ajusta a superfície à tela.
     // Preserve os detalhes dos rostos em telas verticais, sem ampliar o mapa.
-    const filmScale = showingMovie ? min(2, 1600 / cam.w, max(1, 900 / cam.w)) : 1;
+    const filmScale = showingMovie || mode === 'tent' ? min(2, 1600 / cam.w, max(1, 900 / cam.w)) : 1;
     screen.width = round(cam.w * filmScale);
     screen.height = round(cam.h * filmScale);
     follow(0);
-    if (images.areia?.width && (mode === 'panel' || showingMovie)) draw();
+    if (images[0]?.width && (mode === 'panel' || showingMovie)) draw();
   }
 
   window.addEventListener('resize', resize);
@@ -1366,7 +1540,7 @@
   let lastPose = -1;
   function renderHero() {
     const { x, y, d, frame, action } = hero;
-    const wet = map === mata ? -30 : y - praia.wetLine(x, clock),
+    const wet = map !== praia ? -30 : y - praia.wetLine(x, clock),
       w = 123,
       h = (w * 176) / 144;
     const src = images[action],
@@ -1480,13 +1654,17 @@
     return scenery;
   }
   function draw() {
+    if (mode === 'tent') {
+      amanhecer.draw(ctx, images, elapsed);
+      return;
+    }
     if (showingMovie) {
       desfiladeiro.draw(ctx, images, elapsed, speech);
       return;
     }
     const t = clock;
     ctx.setTransform(1, 0, 0, 1, -round(cam.x), -round(cam.y));
-    const scenery = map === praia ? drawBeach(t) : mata.draw(ctx, cam, t);
+    const scenery = map === praia ? drawBeach(t) : map.draw(ctx, cam, t);
     if (path.length) {
       const { x, y } = path.at(-1);
       ctx.lineWidth = 2;
@@ -1512,7 +1690,11 @@
       ctx.fillStyle = '#71695814';
       ctx.fillRect(cam.x, cam.y, cam.w, cam.h);
     }
-    for (const o of interactions) hint(o, o === focus);
+    if (map !== vila) for (const o of interactions) hint(o, o === focus);
+    if (mode === 'exit' && elapsed < 0.52) {
+      ctx.fillStyle = 'rgba(255,239,203,' + (1 - elapsed / 0.52) ** 2 + ')';
+      ctx.fillRect(round(cam.x), round(cam.y), screen.width, screen.height);
+    }
   }
 
   let lastStoryFrame = -Infinity;
@@ -1520,7 +1702,7 @@
     // Apenas a exploração precisa de passos curtos para calcular colisões.
     // A câmera, as poses e o áudio da cena usam o tempo real entre quadros.
     const delta = oldTime ? max(0, (time - oldTime) / 1000) : 0;
-    const dt = showingMovie ? delta : min(0.055, delta);
+    const dt = showingMovie || mode === 'tent' || mode === 'exit' ? delta : min(0.055, delta);
     oldTime = time;
     uiTime += dt;
     tick(dt);
@@ -1529,7 +1711,15 @@
         draw();
         lastStoryFrame = time;
       }
-    } else if (mode === 'play' || mode === 'film' || mode === 'night' || mode === 'story') draw();
+    } else if (
+      mode === 'tent' ||
+      mode === 'exit' ||
+      mode === 'play' ||
+      mode === 'film' ||
+      mode === 'night' ||
+      mode === 'story'
+    )
+      draw();
     const preview = $('sample');
     if (preview) {
       const b = preview.getContext('2d');
@@ -1543,18 +1733,26 @@
     }
     requestAnimationFrame(loop);
   }
+  const beachFiles = previewVillage
+    ? [...vila.praiaSprites, ...cenarioPraia.itens]
+    : cenarioPraia.arquivos;
   Promise.all([
-    ...cenarioPraia.arquivos.map((name) => load(name, 'praia/' + name + '.png')),
+    ...beachFiles.map((name) => load(name, 'praia/' + name + '.png')),
     ...acts.map((name, i) => load(i, name.toLowerCase() + '.png')),
   ])
     .then(async () => {
-      praia.prepare(images, ctx, [...wood, bag, camp, bottle, plume, trail, source, praia.spawn]);
+      if (!previewVillage)
+        praia.prepare(images, ctx, [...wood, bag, camp, bottle, plume, trail, source, praia.spawn]);
       makeIcons();
-      trailMarks();
+      if (!previewVillage) trailMarks();
+      if (fromTent) loadTent();
       await restore();
-      resize();
-      transition('play');
-      $('loading').hidden = true;
+      if (fromTent) await enterVillage();
+      else {
+        resize();
+        transition('play');
+        $('loading').hidden = true;
+      }
       draw();
       if (previewCave && params.get('cena') === '1') {
         loadMovie();

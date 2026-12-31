@@ -730,24 +730,24 @@ h1 {
   height: 38px;
 }
 
-[data-scene='mata'] #hud {
+:is([data-scene='mata'], [data-scene='vila']) #hud {
   --gold: #f1d6a4;
   --plate: linear-gradient(115deg, #1c362ffc, #142c28ee);
 }
-[data-scene='mata'] .medallion {
+:is([data-scene='mata'], [data-scene='vila']) .medallion {
   background: radial-gradient(ellipse at 40% 48%, #8d9d68, #375e4d 68%, #19332a 69%);
 }
-[data-scene='mata'] #quest {
+:is([data-scene='mata'], [data-scene='vila']) #quest {
   background: linear-gradient(90deg, #102d28f5, #142e29e6 86%, #142e2900);
 }
-[data-scene='mata'] .shade {
+:is([data-scene='mata'], [data-scene='vila']) .shade {
   background: radial-gradient(ellipse, transparent 52%, #061f224f);
 }
 @media (max-width: 355px) {
-  [data-scene='mata'] .area strong {
+  :is([data-scene='mata'], [data-scene='vila']) .area strong {
     font-size: 12px;
   }
-  [data-scene='mata'] .area {
+  :is([data-scene='mata'], [data-scene='vila']) .area {
     padding-right: 12px;
     padding-left: 22px;
   }
@@ -851,4 +851,24 @@ h1 {
   background: linear-gradient(125deg, var(--voice) 47%, transparent 50%, var(--voice) 54%);
   transform: rotate(17deg);
   vertical-align: baseline;
+}
+
+#skipTent {
+  position: absolute;
+  right: var(--right);
+  bottom: var(--bottom);
+  padding: 11px 18px;
+  border-radius: 5px;
+  font-size: 16px;
+  background: #141913b3;
+  color: #fff7df;
+  border: 1px solid #ebd5a77a;
+}
+#skipTent span {
+  color: var(--gold);
+  margin-left: 5px;
+  font-size: 13px;
+}
+#skipTent:focus-visible {
+  outline: 2px solid var(--light);
 }
