@@ -852,37 +852,3 @@ h1 {
   transform: rotate(17deg);
   vertical-align: baseline;
 }
-
-#story[data-voice='Princesa Ayla'] {
-  --voice: #74e0dc;
-}
-#answers {
-  display: grid;
-  width: min(640px, 95vw);
-  gap: 10px;
-  margin-bottom: 1.4vh;
-}
-#answers button {
-  padding: 18px 21px;
-  color: #fff4d8;
-  font-size: clamp(18px, 2vw, 23px);
-  background: linear-gradient(120deg, #0c3438fa, #091a27f7);
-  border: 1px solid #bc9c60;
-  border-radius: 6px;
-  box-shadow: 0 4px 14px #05101c85;
-}
-#answers button::before {
-  content: '◇';
-  margin-right: 12px;
-  color: #f8d08a;
-}
-#answers button:hover,
-#answers button:focus-visible {
-  background: #195158;
-  outline: 2px solid #efd190;
-}
-@media (max-height: 460px) {
-  #answers button {
-    padding: 10px 14px;
-  }
-}

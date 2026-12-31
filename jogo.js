@@ -30,8 +30,7 @@
     new Promise((done, fail) => {
       const img = (images[id] = new Image());
       img.onload = () => {
-        if (typeof id === 'string' && id !== 'colheita' && !src.startsWith('palacio/'))
-          images[id] = artwork(img);
+        if (typeof id === 'string' && id !== 'colheita') images[id] = artwork(img);
         done();
       };
       img.onerror = fail;
@@ -40,15 +39,12 @@
   // O link de teste tem seu próprio progresso, sem substituir a partida da praia.
   const params = new URLSearchParams(location.search);
   const previewForest = params.get('cenario') === '2';
-  const previewPalace = previewForest && params.get('inicio') === 'palacio';
-  const previewCave = previewForest && (params.get('inicio') === 'gruta' || previewPalace);
-  const storageKey = previewPalace
-      ? 'mare.exilio.palacio.teste.1'
-      : previewCave
-        ? 'mare.exilio.gruta.teste.1'
-        : previewForest
-          ? 'mare.exilio.mata.teste.1'
-          : 'mare.exilio.praia-sul.1',
+  const previewCave = previewForest && params.get('inicio') === 'gruta';
+  const storageKey = previewCave
+      ? 'mare.exilio.gruta.teste.1'
+      : previewForest
+        ? 'mare.exilio.mata.teste.1'
+        : 'mare.exilio.praia-sul.1',
     initial = () => ({
       wood: [],
       flint: false,
@@ -62,7 +58,6 @@
       crossed: false,
       spring: false,
       rescued: false,
-      audience: false,
     });
   let map = praia,
     state = initial(),
@@ -141,7 +136,6 @@
   }
   function goal() {
     if (map === mata) {
-      if (state.rescued && !state.audience) return ['Continue no palácio pelo diário', '', null];
       if (state.rescued) return ['Explore a mata ou reveja a queda', '', null];
       if (!state.crossed) {
         if (!state.ribbon) return ['Examine o laço vermelho', '', sites.laço];
@@ -258,7 +252,7 @@
         Object.assign(state, { x: s.x, y: s.y, d: s.d });
       }
     } catch {}
-    if (previewCave) state = { ...forestTest(), rescued: previewPalace };
+    if (previewCave) state = forestTest();
     else if (previewForest) {
       if (state.x === undefined) state = forestTest();
       else if (state.area !== 'mata') Object.assign(state, { area: 'mata', ...mata.spawn });
@@ -299,12 +293,8 @@
       valley.loop = true;
       valley.volume = 0;
     }
-    if (enabled && !document.hidden && showingMovie && (shot || elapsed >= desfiladeiro.wake)) {
-      valley.volume = shot
-        ? shot === 'galeria'
-          ? 0.18
-          : 0.078
-        : 0.23 * clamp((elapsed - desfiladeiro.wake) / 1.5, 0, 1);
+    if (enabled && !document.hidden && showingMovie && elapsed >= desfiladeiro.wake) {
+      valley.volume = 0.23 * clamp((elapsed - desfiladeiro.wake) / 1.5, 0, 1);
       if (valley.paused) valley.play().catch(() => {});
     }
   }
@@ -524,9 +514,7 @@
     cancel();
     mode = next;
     $('hud').hidden = mode !== 'play';
-    $('story').hidden = mode !== 'story' && mode !== 'choice';
-    $('line').hidden = mode === 'choice';
-    $('answers').hidden = mode !== 'choice';
+    $('story').hidden = mode !== 'story';
     $('veil').hidden = mode !== 'night';
   }
   function say(lines, after) {
@@ -543,23 +531,17 @@
     }
     const [person, phrase, glance] = story.shift();
     if (showingMovie) {
-      const previous = speech?.glance;
       speech = despertar.line(person, phrase, elapsed, glance);
-      speech.newRoute = glance === 'rota' && previous !== 'rota';
       $('story').dataset.voice = person;
     } else delete $('story').dataset.voice;
     $('speakerName').textContent = person;
     $('phrase').textContent = phrase;
-    $('face').hidden = !!shot || person !== 'Exilado';
+    $('face').hidden = person !== 'Exilado';
     $('next').textContent = story.length
       ? 'Continuar  ▸'
-      : shot
-        ? (actionText || 'Concluir') + '  ▸'
-        : showingMovie
-          ? 'Fechar os olhos  ▸'
-          : onFinish === enterCave
-            ? 'Entrar  ▸'
-            : 'Fechar  ◆';
+      : onFinish === enterCave
+        ? 'Entrar  ▸'
+        : 'Fechar  ◆';
   }
 
   // As ilustrações mais pesadas só são requisitadas ao examinar a caverna.
@@ -593,8 +575,6 @@
       notice('A caverna não carregou. Tente entrar de novo.');
       return;
     }
-    shot = null;
-    palacio.release();
     showingMovie = true;
     speech = null;
     elapsed = 0;
@@ -610,104 +590,9 @@
     transition('film');
   }
   function awaken() {
-    loadPalace();
     say(despertar.lines, () => {
       state.rescued = true;
       updateHUD();
-      save();
-      fadeTo('tenda');
-    });
-  }
-  // A continuação é carregada durante a conversa no vale. O jogo da praia
-  // e a exploração da mata não aguardam o download das ilustrações.
-  let palaceReady,
-    shot = null,
-    actionText = '',
-    curtain = 0,
-    destination;
-  function loadPalace() {
-    if (!palaceReady) {
-      palaceReady = Promise.all(
-        ['tenda', 'galeria', 'audiencia', 'mapa', 'passos'].map((id) =>
-          load(id, 'palacio/' + id + (id === 'passos' ? '.png' : '.webp')),
-        ),
-      ).then(
-        () => true,
-        () => {
-          palaceReady = null;
-          return false;
-        },
-      );
-    }
-    return palaceReady;
-  }
-  function fadeTo(next) {
-    destination = next;
-    curtain = 0;
-    transition('curtain');
-  }
-  async function enterPalace() {
-    panel.close();
-    transition('loading');
-    $('loading').hidden = false;
-    const ready = await loadPalace();
-    $('loading').hidden = true;
-    if (!ready) {
-      resume();
-      notice('Não foi possível abrir a ala de cura. Tente novamente pelo diário.');
-      return;
-    }
-    state.rescued = true;
-    despertar.release();
-    showingMovie = true;
-    if (surf) surf.gain.value = 0;
-    music.volume = 0.104;
-    updateHUD();
-    startShot('tenda');
-    resize();
-    save();
-  }
-  function startShot(id) {
-    shot = id;
-    speech = null;
-    elapsed = 0;
-    oldTime = 0;
-    curtain = 0;
-    actionText = palacio.scenes[shot].action;
-    const place =
-      shot === 'tenda' ? 'Ala de cura' : shot === 'galeria' ? 'Galeria do palácio' : 'Sala dos mapas';
-    document.title = 'Maré do Exílio • ' + place;
-    screen.setAttribute(
-      'aria-label',
-      'Dia 4. ' + place + '. Avance as falas com um toque, E, Espaço ou Enter.',
-    );
-    if (enabled) forestAmbience();
-    transition('film');
-  }
-  function askAyla() {
-    const options = palacio.questions(state.note);
-    const box = $('answers');
-    box.replaceChildren();
-    for (const [i, { text, lines }] of options.entries()) {
-      const b = document.createElement('button');
-      b.textContent = text;
-      b.setAttribute('aria-keyshortcuts', String(i + 1));
-      b.onclick = () => {
-        actionText = 'Examinar o mapa';
-        say(lines, () => fadeTo('mapa'));
-      };
-      box.append(b);
-    }
-    transition('choice');
-    box.firstElementChild.focus({ preventScroll: true });
-  }
-  function finishShot() {
-    const scene = palacio.scenes[shot];
-    if (!scene.lines) return fadeTo(scene.next);
-    say(scene.lines, () => {
-      if (shot === 'audiencia') return askAyla();
-      if (scene.next) return fadeTo(scene.next);
-      state.audience = true;
       save();
       show('end');
     });
@@ -896,17 +781,12 @@
   }
   function resume() {
     const leavingFilm = showingMovie;
-    shot = null;
-    curtain = 0;
-    palacio.release();
     showingMovie = false;
     speech = null;
     panel.close();
     if (leavingFilm) {
-      music.volume = 0.13;
       despertar.release();
       valley?.pause();
-      updateHUD();
       resize();
     }
     transition('play');
@@ -923,9 +803,7 @@
     if (view === 'menu') {
       top('Maré do Exílio', 'Jogo pausado');
       if (previewForest) words('Teste do cenário 2 · Progresso separado');
-      if (state.rescued)
-        btn(state.audience ? 'Rever a audiência' : 'Continuar no palácio', enterPalace, 'primary');
-      btn('Continuar', resume, state.rescued ? '' : 'primary');
+      btn('Continuar', resume, 'primary');
       btn('Diário e inventário', () => show('journal'));
       btn('Ver personagem', () => show('preview'));
       btn('Controles', () => show('help'));
@@ -972,23 +850,19 @@
       );
       btn('Voltar', () => show('menu'), 'primary');
     } else if (view === 'journal') {
-      top('Diário do exilado', state.audience ? 'Dia 4 · Palácio do vale' : $('when').textContent);
-      if (state.rescued)
-        btn(state.audience ? 'Rever a audiência' : 'Continuar no palácio', enterPalace, 'primary');
+      top('Diário do exilado', $('when').textContent);
       words(
-        state.audience
-          ? 'Acordei na ala de cura com uma túnica nova. Nara me levou à princesa Ayla. Prometi voltar com ela à enseada na maré baixa.'
-          : state.rescued
-            ? 'Caí na gruta da encosta e fui parar no fundo de um vale, no centro da ilha. Duas colhedoras me encontraram. Lia foi buscar ajuda. Nara ficou comigo.'
-            : state.crossed
-              ? 'A trilha dobra para oeste depois da ponte. Talvez encontre um abrigo entre as rochas.'
-              : state.ribbon
-                ? 'A linha vermelha da pena também aparece nos marcos da trilha. Há uma ponte a leste.'
-                : state.end
-                  ? 'As vozes sumiram. Segui as pegadas para dentro da mata em busca de um lugar seco.'
-                  : state.fire
-                    ? 'Na terceira manhã ouvi um canto na mata. Vi pegadas descalças entre a fogueira e as dunas.'
-                    : 'Me jogaram na água perto da praia. Quando consegui ficar de pé, o barco já ia longe. Preciso de três feixes de lenha seca e da pederneira que deixei na bolsa.',
+        state.rescued
+          ? 'Caí na gruta da encosta e fui parar no fundo de um vale, no centro da ilha. Duas colhedoras me encontraram. Lia foi buscar ajuda. Nara ficou comigo.'
+          : state.crossed
+            ? 'A trilha dobra para oeste depois da ponte. Talvez encontre um abrigo entre as rochas.'
+            : state.ribbon
+              ? 'A linha vermelha da pena também aparece nos marcos da trilha. Há uma ponte a leste.'
+              : state.end
+                ? 'As vozes sumiram. Segui as pegadas para dentro da mata em busca de um lugar seco.'
+                : state.fire
+                  ? 'Na terceira manhã ouvi um canto na mata. Vi pegadas descalças entre a fogueira e as dunas.'
+                  : 'Me jogaram na água perto da praia. Quando consegui ficar de pé, o barco já ia longe. Preciso de três feixes de lenha seca e da pederneira que deixei na bolsa.',
       );
       words('Inventário', '', 'h2');
       const item = (n, title) => {
@@ -1045,20 +919,6 @@
       );
       update();
       btn('Voltar ao jogo', resume, 'primary');
-    } else if (view === 'palacePreview') {
-      top('O palácio do vale', 'Dia 4 · Ala de cura');
-      words(
-        'Lembro da voz de Nara. Depois, de passos na trilha e do balanço de uma maca. Quando abri os olhos, já era dia.',
-      );
-      btn(
-        'Entrar com som',
-        () => {
-          audioSwitch(true);
-          enterPalace();
-        },
-        'primary',
-      );
-      btn('Entrar sem som', enterPalace);
     } else if (view === 'cavePreview') {
       top('A gruta', 'Dia 3 · Mata das Vigias');
       words('A pedra está gasta. Alguém passa por aqui. Pelo menos lá dentro eu vou dormir no seco.');
@@ -1072,13 +932,12 @@
       );
       btn('Entrar sem som', enterCave);
     } else if (view === 'end') {
-      top('A sétima onda', 'Dia 4 · Fim da demonstração');
+      top('No fundo do vale', 'Dia 3 · Fim da demonstração');
       words(
-        'Ayla me devolveu a pena. Lá embaixo, o mar sumia por trás das árvores. Pela primeira vez desde que me jogaram naquela praia, eu tinha combinado de encontrar alguém no dia seguinte.',
+        'Os passos de Lia se perderam na trilha. Enquanto apertava o lenço contra a minha testa, Nara começou a cantar baixinho. Eu conhecia aquela voz. Era a mesma que eu tinha ouvido na praia.',
       );
-      btn('Rever a audiência', enterPalace, 'primary');
-      btn('Rever desde a queda', enterCave);
-      btn('Explorar a mata antes da queda', resume);
+      btn('Explorar a mata antes da queda', resume, 'primary');
+      btn('Rever a cena', enterCave);
       btn('Recomeçar', () => show('reset'));
     }
     if (!panel.open) panel.showModal();
@@ -1118,20 +977,6 @@
     }
     if (showingMovie && k === 'KeyM') {
       audioSwitch(!enabled);
-      return;
-    }
-    if (mode === 'choice') {
-      const options = $('answers').children;
-      if (k === 'Digit1' || k === 'Digit2') {
-        e.preventDefault();
-        options[k === 'Digit1' ? 0 : 1].click();
-      } else if (k === 'ArrowUp' || k === 'ArrowDown') {
-        e.preventDefault();
-        options[document.activeElement === options[0] ? 1 : 0].focus();
-      } else if (action) {
-        e.preventDefault();
-        (document.activeElement === options[1] ? options[1] : options[0]).click();
-      }
       return;
     }
     if (mode === 'story' && (action || k === 'Escape')) {
@@ -1253,25 +1098,8 @@
     effect(100 + 25 * Math.random(), 0.09, 0.042);
   }
   function tick(dt) {
-    if (mode === 'curtain') {
-      if (document.hidden) return;
-      elapsed += dt;
-      curtain += dt / 0.65;
-      if (curtain >= 1) {
-        if (destination === 'tenda') enterPalace();
-        else startShot(destination);
-      }
-      return;
-    }
     if (mode === 'film') {
       if (document.hidden) return;
-      if (shot) {
-        if (shot === 'galeria' && enabled && master)
-          palacio.steps(elapsed, elapsed + dt, context, master);
-        elapsed += dt;
-        if (elapsed >= palacio.scenes[shot].duration) finishShot();
-        return;
-      }
       if (enabled && master) desfiladeiro.sound(elapsed, elapsed + dt, context, master);
       elapsed += dt;
       if (enabled) {
@@ -1293,7 +1121,7 @@
         ]);
       return;
     }
-    if (mode === 'story' || mode === 'choice') {
+    if (mode === 'story') {
       clock += dt;
       if (showingMovie) {
         if (!document.hidden) elapsed += dt;
@@ -1653,16 +1481,7 @@
   }
   function draw() {
     if (showingMovie) {
-      if (shot) palacio.draw(ctx, images, shot, elapsed, speech);
-      else desfiladeiro.draw(ctx, images, elapsed, speech);
-      if (mode === 'curtain') {
-        ctx.save();
-        ctx.resetTransform();
-        ctx.globalAlpha = min(1, curtain);
-        ctx.fillStyle = '#060f16';
-        ctx.fillRect(0, 0, screen.width, screen.height);
-        ctx.restore();
-      }
+      desfiladeiro.draw(ctx, images, elapsed, speech);
       return;
     }
     const t = clock;
@@ -1705,19 +1524,12 @@
     oldTime = time;
     uiTime += dt;
     tick(dt);
-    if ((mode === 'story' || mode === 'choice') && showingMovie) {
+    if (mode === 'story' && showingMovie) {
       if (time - lastStoryFrame >= 32 && !document.hidden) {
         draw();
         lastStoryFrame = time;
       }
-    } else if (
-      mode === 'play' ||
-      mode === 'film' ||
-      mode === 'curtain' ||
-      mode === 'night' ||
-      mode === 'story'
-    )
-      draw();
+    } else if (mode === 'play' || mode === 'film' || mode === 'night' || mode === 'story') draw();
     const preview = $('sample');
     if (preview) {
       const b = preview.getContext('2d');
@@ -1744,10 +1556,7 @@
       transition('play');
       $('loading').hidden = true;
       draw();
-      if (previewPalace) {
-        loadPalace();
-        show('palacePreview');
-      } else if (previewCave && params.get('cena') === '1') {
+      if (previewCave && params.get('cena') === '1') {
         loadMovie();
         show('cavePreview');
       }

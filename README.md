@@ -1,10 +1,10 @@
 # Maré do Exílio
 
-**Demonstração • Praia do Sul, Mata das Vigias e Palácio do Vale**
+**Demonstração • Praia do Sul e Mata das Vigias**
 
 Deixaram você numa ilha deserta. A ordem de exílio dizia isso com todas as letras. Então quem deixou marcas de balde na pedra da cachoeira?
 
-[**Jogar no navegador**](https://soueufilipejose.github.io/Mare-do-Exilio/) · [Testar o cenário 2](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2) · [Ir direto à caverna](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2&inicio=gruta) · [Ver a queda e o despertar](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2&inicio=gruta&cena=1) · [A sétima onda](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2&inicio=palacio) · [Baixar o projeto](https://github.com/soueuFilipeJose/Mare-do-Exilio/archive/refs/heads/main.zip)
+[**Jogar no navegador**](https://soueufilipejose.github.io/Mare-do-Exilio/) · [Testar o cenário 2](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2) · [Ir direto à caverna](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2&inicio=gruta) · [Ver a queda e o despertar](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2&inicio=gruta&cena=1) · [Baixar o projeto](https://github.com/soueuFilipeJose/Mare-do-Exilio/archive/refs/heads/main.zip)
 
 ![O exilado em repouso, caminhada e corrida](assets/exilado.gif)
 
@@ -18,19 +18,9 @@ O laço vermelho marca a bifurcação. A trilha da esquerda leva à nascente e a
 
 ## No fundo do vale
 
-[Entrar na gruta e ver a cena](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2&inicio=gruta&cena=1). Escolha **Entrar com som** para ouvir a queda e o despertar no vale. Ao abrir os olhos, você encontra duas colhedoras perto da vila. Toque na caixa de diálogo ou pressione **E**, **Espaço** ou **Enter** para avançar. As falas esperam por você. O último verso de Nara liga o resgate ao despertar na manhã seguinte.
+[Entrar na gruta e ver a cena](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2&inicio=gruta&cena=1). Escolha **Entrar com som** para ouvir a queda e o despertar no vale. Ao abrir os olhos, você encontra duas colhedoras perto da vila. Toque na caixa de diálogo ou pressione **E**, **Espaço** ou **Enter** para avançar. As falas esperam por você. Depois da conversa, você pode rever a cena ou voltar à mata no instante anterior à queda.
 
 O link de teste com `?cenario=2` começa na mata e usa um salvamento separado. O atalho com `?cenario=2&inicio=gruta` sempre começa na entrada da caverna e mantém os outros dois salvamentos intactos. Para continuar a partida principal, use **Jogar no navegador**.
-
-## Dia 4 • A sétima onda
-
-[**Começar na ala de cura**](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2&inicio=palacio). Nara espera junto à cama. Atrás do pano, duas tecelãs tentam ouvir o que o forasteiro achou da roupa nova. Do outro lado da galeria, a princesa Ayla quer saber onde ele encontrou uma pena amarrada com fio vermelho.
-
-![Nara e o exilado na ala de cura](assets/palacio/tenda.webp)
-
-O palácio é uma sequência animada com diálogo interativo. A caminhada até a sala dos mapas é automática. Uma das duas respostas a Ayla depende de você ter lido a carta da praia. A rota no mapa acompanha a conversa.
-
-Quem terminou o resgate na versão anterior pode abrir o diário e escolher **Continuar no palácio**. Depois da audiência, o diário permite rever a sequência. Também é possível voltar à mata antes da queda. O atalho para a ala de cura usa um salvamento separado e sempre abre no começo do episódio.
 
 ## Controles
 
@@ -39,7 +29,6 @@ Quem terminou o resgate na versão anterior pode abrir o diário e escolher **Co
 | Andar | WASD ou setas | Toque no chão ou use o direcional |
 | Correr | Segure Shift ao andar | Arraste até a borda do direcional ou toque longe |
 | Investigar e conversar | E, Espaço ou Enter | Toque no objeto, na ação ou na fala |
-| Responder à princesa | 1 ou 2, ou setas e Enter | Toque na resposta |
 | Diário e itens | J | Livro |
 | Inspecionar as animações | P | Retrato |
 | Ativar ou silenciar o som | M | Alto-falante |
@@ -73,8 +62,6 @@ Após extrair o ZIP, abra `index.html` com a pasta `assets` ao lado. Também é 
 - `mata.js` define as trilhas, o riacho, a ponte, a caverna e os pontos de interação do mapa de 3.456 × 3.456. As texturas WebP e os objetos PNG ficam em [assets/mata](assets/mata). O jogo carrega os recursos novos na primeira entrada na mata. Os dois mapas compartilham a função de composição de objetos e o cache de terreno.
 - `desfiladeiro.js` controla a caminhada, a câmera, a queda e o som das pedras. O apagão acontece enquanto o exilado ainda escorrega. As imagens da sequência são carregadas na entrada da gruta ou ao abrir o atalho da cena.
 - `despertar.js` contém as falas em `lines` e anima a visão do exilado, as folhas, as mechas, os olhares e a articulação das bocas sobre [a arte do vale](assets/mata/colheita.webp). Os recortes das duas figuras ficam em memória durante a cena. O ambiente sonoro fica em [vale.mp3](assets/mata/vale.mp3).
-- `palacio.js` reúne as cenas, as falas e as respostas possíveis. Os enquadramentos, as expressões e os efeitos de luz usam as coordenadas das [ilustrações do palácio](assets/palacio).
-- `tools/galeria.cjs` gera [passos.png](assets/palacio/passos.png) com as mesmas dependências de `tools/atlas.cjs`. Execute `node tools/galeria.cjs` na raiz do projeto. Cada linha tem 24 poses de 192 × 256 px. O exilado de túnica ocupa a primeira linha e Nara, a segunda.
 - `vento.js` controla o ritmo e a flexibilidade das plantas em `profiles`. Para substituir um dos três modelos de coqueiro, ajuste também os contornos e os eixos das folhas em `palmas` e `troncos`. As coordenadas estão em pixels da imagem original.
 - `ondas.js` calcula a parte visível do mar. Pelo site, esse cálculo roda em um Web Worker. Ao abrir o arquivo localmente, o jogo executa a mesma simulação na página.
 - `jogo.js` contém a navegação, os controles, as interações e a lógica de exploração. As conexões entre células são calculadas ao carregar o cenário. As colisões ficam na base dos objetos, mesmo com as folhas em movimento.
