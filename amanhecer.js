@@ -22,34 +22,17 @@ const amanhecer = (() => {
     grad.addColorStop(1, color.slice(0, 7) + '00');
     oval(g, x, y, r, r, grad);
   }
-  function eye(g, x, y, angle, half, lift, gaze) {
-    if (lift < 0.04) return;
-    g.save();
-    g.translate(x, y);
-    g.rotate(angle);
-    g.scale(half / 32, half / 32);
-    const h = lift * 22;
-    const lid = 'M-32 0 Q-8 ' + (1 - h * 1.64) + ' 31 0';
-    const sclera = new Path2D(lid + ' Q-4 6 -32 0Z');
-    g.save();
-    g.clip(sclera);
-    g.fillStyle = '#efcfaa';
-    g.fillRect(-39, -26, 78, 44);
-    const u = gaze * 10;
-    oval(g, u, -7, 12.2, 13.2, '#391d19');
-    oval(g, u, -6, 9.7, 10.8, '#84431f');
-    oval(g, u, -6, 6, 7.6, '#180f11');
-    oval(g, u + 3, -9, 2.3, 2, '#fff9dd');
-    g.restore();
-    path(g, lid + ' Q-5 ' + (1 - h * 1.64 - 10) + ' -36 -3Z', '#160c0e');
-    g.restore();
-  }
-  function waking(g, t) {
-    const openness =
-      ease((t - 0.9) / 0.63) * (1 - 0.93 * ease((t - 1.59) / 0.13)) + 0.82 * ease((t - 1.77) / 0.41);
-    const look = ease((t - 1.68) / 0.46);
-    eye(g, 946, 245, 0.447, 36, openness, look);
-    eye(g, 1048, 309, 0.604, 29, openness, look);
+  // A prancha usa as posições da ilustração do leito em tamanho natural.
+  // As pálpebras abrem em momentos ligeiramente diferentes. A íris só
+  // acompanha os óculos depois da segunda abertura, já com a luz estabilizada.
+  function waking(g, frames, t) {
+    const look = ease((t - 1.915) / 0.095);
+    if (t > 0.5) {
+      const pose = min(79, Math.floor((t - 0.5) * 40));
+      const w = 192,
+        h = 144;
+      g.drawImage(frames, (pose % 10) * w, Math.floor(pose / 10) * h, w, h, 895, 200, w, h);
+    }
     const glint = sin(PI * clamp((t - 1.82) / 0.7));
     if (glint > 0) {
       const x = 1321 + 31 * look;
@@ -209,7 +192,7 @@ const amanhecer = (() => {
     if (outside) leave(g, images, t);
     else {
       g.drawImage(images.leito, 0, 0);
-      waking(g, t);
+      waking(g, images.olhar, t);
     }
     motes(g, time);
     g.restore();

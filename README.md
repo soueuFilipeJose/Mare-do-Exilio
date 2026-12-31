@@ -26,7 +26,9 @@ O link de teste com `?cenario=2` começa na mata e usa um salvamento separado. O
 
 Ao despertar na tenda central, o exilado ajusta os óculos e afasta a lona. Você retoma o controle assim que ele termina de sair. Se já concluiu o resgate em uma versão anterior, abra o diário e escolha **Seguir para a vila**.
 
-Passe entre as tendas e siga as marcas no chão. A trilha do norte sobe até o palácio escavado no morro. A leste, a paliçada protege a entrada do vale. É possível chegar aos dois acessos e examinar as portas. Ambos permanecem fechados nesta versão. A vila ainda não tem NPCs.
+Passe entre as tendas e siga as marcas no chão. A trilha do norte sobe até o palácio escavado no morro. A leste, a paliçada protege a entrada do vale. É possível chegar aos dois acessos e examinar as portas. Ambos permanecem fechados nesta versão. Pelas frestas das estacas dá para ver a trilha do outro lado.
+
+**Lia**, a colhedora que buscou ajuda no vale, está limpando mangas no primeiro degrau do palácio. A **guarda** vigia o portão com uma lança. Toque em uma delas ou aproxime-se e pressione **E**. Quando terminar de falar com Lia, converse com ela mais uma vez.
 
 O [atalho da tenda](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=tenda) começa pela cena e o [atalho da vila](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3) abre direto na exploração. Os dois usam uma partida de teste separada da campanha. Para pular a cena, use **Pular** ou **Espaço**. Para assistir novamente, escolha **Rever a saída da tenda** no menu de pausa.
 
@@ -71,7 +73,8 @@ Após extrair o ZIP, abra `index.html` com a pasta `assets` ao lado. Também é 
 - `desfiladeiro.js` controla a caminhada, a câmera, a queda e o som das pedras. O apagão acontece enquanto o exilado ainda escorrega. As imagens da sequência são carregadas na entrada da gruta ou ao abrir o atalho da cena.
 - `despertar.js` contém as falas em `lines` e anima a visão do exilado, as folhas, as mechas, os olhares e a articulação das bocas sobre [a arte do vale](assets/mata/colheita.webp). Os recortes das duas figuras ficam em memória durante a cena. O ambiente sonoro fica em [vale.mp3](assets/mata/vale.mp3).
 - `vila.js` define o mapa de 2.496 × 2.496 unidades. O desenho dos caminhos também controla a distribuição de plantas e pedras. A curva da paliçada define o limite para a caminhada. O morro, as estacas, as tendas e os suportes de armas são peças independentes em [assets/vila](assets/vila).
-- `amanhecer.js` anima os olhos, as mãos, a armação dos óculos e a lona. A caminhada final usa a mesma folha de movimento da exploração.
+- `amanhecer.js` anima os olhos, as mãos, a armação dos óculos e a lona. A prancha `olhar.webp` contém os 80 quadros da abertura dos olhos, da piscada e da mudança de foco. A caminhada final usa a mesma folha de movimento da exploração.
+- As falas e as posições das duas elfas ficam em `vila.js`. As folhas de movimento usam 24 quadros por ciclo. Lia tem uma pose adicional para a conversa. Os retratos só aparecem nos diálogos, junto ao nome de quem fala.
 - `vento.js` controla o ritmo e a flexibilidade das plantas em `profiles`. Para substituir um dos três modelos de coqueiro, ajuste também os contornos e os eixos das folhas em `palmas` e `troncos`. As coordenadas estão em pixels da imagem original.
 - `ondas.js` calcula a parte visível do mar. Pelo site, esse cálculo roda em um Web Worker. Ao abrir o arquivo localmente, o jogo executa a mesma simulação na página.
 - `jogo.js` contém a navegação, os controles, as interações e a lógica de exploração. As conexões entre células são calculadas ao carregar o cenário. As colisões ficam na base dos objetos, mesmo com as folhas em movimento.

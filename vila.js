@@ -15,6 +15,10 @@ const vila = (() => {
     'arcos',
     'estacas',
     'portao',
+    'lia',
+    'guarda',
+    'rosto-lia',
+    'rosto-guarda',
   ];
   // No atalho da vila carregamos apenas as peças reutilizadas dos outros mapas.
   const praiaSprites = [
@@ -38,23 +42,76 @@ const vila = (() => {
       id: 'palacio',
       x: 900,
       y: 931,
-      radius: 105,
-      lift: 296,
-      half: 137,
+      radius: 92,
+      lift: 175,
+      half: 73,
       action: 'Verificar porta',
       message: 'A porta do palácio está fechada.',
     },
     {
       id: 'portao',
-      x: 2050,
-      y: 1484,
-      radius: 110,
-      lift: 240,
-      half: 124,
+      x: 2060,
+      y: 1479,
+      radius: 94,
+      lift: 174,
+      half: 91,
       action: 'Verificar portão',
       message: 'Uma tranca pesada mantém o portão fechado.',
     },
+    {
+      id: 'lia',
+      name: 'Lia',
+      x: 786,
+      y: 1076,
+      radius: 105,
+      lift: 84,
+      half: 30,
+      w: 72,
+      h: 92,
+      pivot: 43,
+      columns: 5,
+      action: 'Falar com Lia',
+    },
+    {
+      id: 'guarda',
+      name: 'Guarda',
+      x: 2096,
+      y: 1609,
+      radius: 97,
+      lift: 131,
+      half: 28,
+      w: 60,
+      h: 136,
+      pivot: 32,
+      columns: 6,
+      action: 'Falar com a guarda',
+    },
   ];
+  const residents = places.filter((o) => o.name);
+  // A primeira conversa começa onde a de Lia e Nara terminou no vale.
+  function dialogue(id, state) {
+    if (id === 'lia')
+      return state.metLia
+        ? [
+            ['Lia', 'Descobri outra coisa sobre essas suas orelhas.'],
+            ['Exilado', 'Lá vem…'],
+            ['Lia', 'Até que elas seguram bem os óculos.'],
+          ]
+        : [
+            ['Lia', 'Já de pé? A curandeira jurou que você ia dormir até amanhã.'],
+            ['Exilado', 'Você é a Lia, né? Reconheci a voz.'],
+            ['Lia', 'Ah, não… Você ouviu a parte das orelhas?'],
+            ['Exilado', 'Ouvi. Também ouvi você correndo pra buscar ajuda. Obrigado.'],
+            ['Lia', 'Tropecei no cesto na volta. Olha só como ficaram as mangas.'],
+            ['Exilado', 'Acho que cheguei aqui mais amassado que elas.'],
+            ['Lia', 'Chegou mesmo. Senta aqui um pouquinho. Assim que eu limpar essa, a gente divide.'],
+          ];
+    return [
+      ['Guarda', 'Pode olhar pelas frestas. Só não mexa na tranca.'],
+      ['Exilado', 'Tem alguma coisa lá fora?'],
+      ['Guarda', 'Ouvi uns galhos quebrando perto da cerca. Por enquanto, é melhor ficar deste lado.'],
+    ];
+  }
   const tents = [
     ['abrigo', 417, 1932, 364],
     ['tenda', 940, 1950, 394],
@@ -64,8 +121,8 @@ const vila = (() => {
     [1470, 805],
     [1640, 954],
     [1785, 1150],
-    [1926, 1371],
-    [2212, 1545],
+    [1968, 1397],
+    [2152, 1509],
     [2339, 1806],
     [2450, 2068],
   ];
@@ -117,7 +174,12 @@ const vila = (() => {
     return true;
   }
   function hit(o, x, y) {
-    if (o.id === 'portao') y -= (x - o.x) * 0.61;
+    // A ponta da lança passa diante da cerca. O corpo da guarda tem prioridade.
+    if (o.id === 'portao') {
+      if (residents.some((n) => hit(n, x, y))) return false;
+      y -= (x - o.x) * (112 / 184);
+    }
+    if (o.id === 'lia' && x > o.x - 40 && x < o.x - 14 && y > o.y - 40 && y < o.y + 6) return true;
     return abs(x - o.x) < o.half && y >= o.y - o.lift - 10 && y <= o.y + 10;
   }
   const grain = ondas.grain;
@@ -148,7 +210,10 @@ const vila = (() => {
     g.scale(1 / step, 1 / step);
     g.lineCap = g.lineJoin = 'round';
     const trails = [
-      [176, 'M901 996 C887 1170 952 1225 1048 1366 S1223 1517 1426 1513 S1810 1572 2108 1440'],
+      [
+        176,
+        'M901 996 C887 1170 952 1225 1048 1366 S1223 1517 1426 1513 S1810 1572 2071 1455 Q2180 1394 2318 1264',
+      ],
       [131, 'M1125 1460 C974 1477 889 1492 793 1571 S683 1724 673 1865 Q669 2016 486 2020'],
       [121, 'M1280 1512 C1203 1630 1191 1731 1201 1877 S1299 2000 1472 2014'],
       [121, 'M657 1948 Q883 2140 1224 1958'],
@@ -240,28 +305,31 @@ const vila = (() => {
         [ex, ey] = fence[j],
         dx = ex - x,
         dy = ey - y;
-      const count = Math.round(Math.hypot(dx, dy) / 258);
+      const gate = j === 4;
+      const count = gate ? 1 : max(1, Math.round(dx / 156));
       g.save();
       g.translate(x, y);
       g.transform(1, dy / dx, 0, 1, 0, 0);
-      g.fillStyle = '#14201760';
-      g.fillRect(0, -3, dx, 26);
+      // O espaço entre as estacas mostra o chão e a vegetação atrás delas.
+      // As sombras repetem os intervalos em vez de cobrir a base com uma faixa.
       const span = dx / count;
       for (let k = 0; k < count; k++) {
-        if (j === 4) {
-          g.drawImage(assets.portao, -34, -277, span + 68, 289);
-        } else {
-          g.save();
-          g.translate(k * span, 0);
-          if ((j + k) % 2) {
-            g.translate(span, 0);
-            g.scale(-1, 1);
-          }
-          // As pontas e as travessas se sobrepõem na emenda.
-          const h = 251 + sin(j * 8 + k) * 8;
-          g.drawImage(assets.estacas, -0.077 * span, -h, 0.149 * span + span, h + 6);
-          g.restore();
+        const img = gate ? assets.portao : assets.estacas;
+        const h = gate ? 168 : 148 + sin(j * 8 + k) * 3;
+        const extra = gate ? 5 : 1;
+        g.save();
+        g.translate(k * span, 0);
+        if (!gate && (j + k) % 2) {
+          g.translate(span, 0);
+          g.scale(-1, 1);
         }
+        g.save();
+        g.globalAlpha = 0.23;
+        g.transform(1, 0, -0.12, -0.13, 0, 0);
+        g.drawImage(img, -extra, -h + 3, span + 2 * extra, h);
+        g.restore();
+        g.drawImage(img, -extra, -h + 3, span + 2 * extra, h);
+        g.restore();
       }
       g.restore();
     }
@@ -378,15 +446,15 @@ const vila = (() => {
     }
     // Espalhados nos flancos de cada acesso, fora da trilha.
     for (const [p, x, y, w, flip] of [
-      ['lancas', 566, 1187, 143],
-      ['arcos', 1244, 1173, 126, true],
-      ['arcos', 1722, 1362, 117],
-      ['lancas', 2012, 1719, 139, true],
+      ['lancas', 566, 1187, 111],
+      ['arcos', 1244, 1173, 78, true],
+      ['arcos', 1722, 1362, 78],
+      ['lancas', 2012, 1719, 111, true],
       ['cestos', 1100, 1972, 102],
       ['cestos', 293, 1962, 88, true],
     ]) {
       add(p, x, y, w, flip);
-      block(x, y - 11, w * 0.43 + 9, p === 'cestos' ? 22 : 29);
+      block(x, y - 6, w * 0.43 + 9, p === 'cestos' ? 22 : 21);
     }
     for (let i = 0; i < 1160; i++) {
       const x = round(range(110, 2270)),
@@ -406,15 +474,72 @@ const vila = (() => {
       } else if (e < 190 || random() < 0.22)
         add(pick(['graveto', 'seixos', 'folha', 'pedra', 'folha']), x, y, range(13, 28), random() < 0.5);
     }
+    // Afastar o capim dos pés da sentinela mantém a lança bem visível.
+    const guard = residents.find((n) => n.id === 'guarda');
+    for (let i = props.length - 1; i >= 0; i--) {
+      const o = props[i];
+      if (o.sprite === 'capim' && abs(o.x - guard.x) < 50 && abs(o.y - guard.y) < 45) props.splice(i, 1);
+    }
+    for (const n of residents) {
+      n.left = n.x - n.pivot;
+      n.top = n.y - n.h + 4;
+      block(n.x, n.y - 6, 31, 23);
+      if (n.id === 'lia') block(n.x - 24, n.y - 13, 21, 17);
+    }
     props.sort((a, b) => a.y - b.y);
-    area.grove = props.filter((o) => o.depth || o.behind);
+    // Preserva a semente do bosque, abrindo só a trilha lá fora.
+    area.grove = props.filter(
+      (o) => (o.depth || o.behind) && !(o.x > 1940 && o.x < 2440 && o.y > 1120 && o.y < 1630),
+    );
+
+    // Folhagem baixa do caminho do outro lado, atrás da grade vazada.
+    for (const [sprite, x, y, w, flip] of [
+      ['figueira', 1930, 1234, 355, true],
+      ['gameleira', 2171, 1150, 352],
+      ['arbusto', 2020, 1165, 135],
+      ['samambaia', 2111, 1133, 124, true],
+      ['samambaia', 2070, 1220, 145],
+      ['bananeira', 2022, 1270, 178, true],
+      ['heliconia', 2120, 1238, 84],
+      ['samambaia', 2200, 1216, 89, true],
+      ['bananeira', 2406, 1318, 196],
+      ['arbusto', 2337, 1350, 119, true],
+      ['samambaia', 2250, 1412, 138],
+      ['heliconia', 2198, 1432, 96],
+      ['capim', 2129, 1276, 49],
+      ['capim', 2220, 1360, 45],
+      ['capim', 2315, 1166, 38],
+      ['capim', 2075, 1294, 41],
+      ['pedra', 2147, 1350, 17],
+      ['seixos', 2195, 1320, 25],
+      ['folha', 2260, 1268, 18],
+    ]) {
+      const o = add(sprite, x, y, w, flip);
+      o.behind = true;
+      if (o.tree) o.depth = 1;
+      area.grove.push(o);
+    }
     area.ground = props.filter((o) => !o.behind && !o.depth && (o.flat || o.w < 41));
     area.fore = props.filter((o) => !o.behind && !o.depth && !o.flat && o.w >= 41);
+    area.fore.push(...residents);
     vento.prepare(area.fore);
   }
   function shadow(g, o) {
     g.save();
     g.translate(o.x, o.base ?? o.y);
+    if (o.name) {
+      g.fillStyle = '#31231973';
+      g.beginPath();
+      g.ellipse(0, -2, 20, 5, 0, 0, PI * 2);
+      g.fill();
+      if (o.id === 'lia') {
+        g.beginPath();
+        g.ellipse(-25, -6, 13, 4, 0, 0, PI * 2);
+        g.fill();
+      }
+      g.restore();
+      return;
+    }
     if (o.tree) {
       g.transform(1, 0, -0.48, -0.24, 0, 0);
       if (o.flip) g.scale(-1, 1);
@@ -466,14 +591,37 @@ const vila = (() => {
   }
   let visible = [],
     view;
+  function drawResident(g, n, t, talking) {
+    // Duas passadas do pano, uma pausa e outra manga. Lia olha para
+    // quem fala com ela. A guarda mantém a haste da lança apoiada no chão.
+    const cycle = t % 3.42;
+    let frame;
+    if (n.id === 'lia') frame = talking ? 24 : cycle < 2.64 ? floor((cycle * 24) / 1.32) % 24 : 0;
+    else frame = floor(((t % 3.8) * 24) / 3.8);
+    const { w, h, columns, left, top } = n;
+    g.save();
+    g.imageSmoothingEnabled = true;
+    g.drawImage(
+      assets[n.id],
+      (frame % columns) * 2 * w,
+      floor(frame / columns) * 2 * h,
+      2 * w,
+      2 * h,
+      left,
+      top,
+      w,
+      h,
+    );
+    g.restore();
+  }
   function draw(g, cam, t) {
     praia.terrain(g, cam, buildTile);
     if (
       !view ||
       abs(cam.x - view.x) > 38 ||
       abs(cam.y - view.y) > 38 ||
-      view.w !== cam.w ||
-      view.h !== cam.h
+      abs(view.w - cam.w) > 32 ||
+      abs(view.h - cam.h) > 32
     ) {
       view = { ...cam };
       visible = area.fore.filter((o) => inBox(o, cam.x - 60, cam.y - 60, cam.w + 120, cam.h + 120));
@@ -491,6 +639,8 @@ const vila = (() => {
     mataSprites,
     prepare,
     draw,
+    drawResident,
+    dialogue,
     walkable,
     hit,
     weather: mata.weather,

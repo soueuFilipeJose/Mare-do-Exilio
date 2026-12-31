@@ -30,7 +30,10 @@
     new Promise((done, fail) => {
       const img = (images[id] = new Image());
       img.onload = () => {
-        if (typeof id === 'string' && !['colheita', 'leito', 'lona', 'livre'].includes(id))
+        if (
+          typeof id === 'string' &&
+          !['colheita', 'leito', 'lona', 'livre', 'olhar', 'rosto-lia', 'rosto-guarda'].includes(id)
+        )
           images[id] = artwork(img);
         done();
       };
@@ -63,6 +66,7 @@
       crossed: false,
       spring: false,
       rescued: false,
+      metLia: false,
     });
   let map = praia,
     state = initial(),
@@ -79,6 +83,7 @@
     mode = 'loading',
     showUntil = 0,
     sceneTime = 0;
+  let talkingTo = null;
   let story = [],
     onFinish,
     tab = '',
@@ -192,7 +197,7 @@
     if (!villageReady)
       villageReady = Promise.all([
         previewVillage ? loadForestSprites(vila.mataSprites) : loadForest(),
-        ...vila.arquivos.map((name) => load(name, 'vila/' + name + '.webp')),
+        ...vila.arquivos.map((name) => load(name, 'vila/' + name + '.webp?v=encontro1')),
       ])
         .then(() => vila.prepare(images, ctx))
         .catch((e) => {
@@ -206,6 +211,7 @@
       tentReady = Promise.all([
         loadVillage(),
         load('leito', 'vila/leito.webp'),
+        load('olhar', 'vila/olhar.webp'),
         load('lona', 'vila/lona.webp'),
         load('livre', 'vila/rosto-livre.webp'),
       ]).then(
@@ -596,7 +602,16 @@
     } else delete $('story').dataset.voice;
     $('speakerName').textContent = person;
     $('phrase').textContent = phrase;
-    $('face').hidden = person !== 'Exilado';
+    const face = $('face');
+    const portrait =
+      person === 'Exilado'
+        ? 'assets/rosto.png?v=gruta1'
+        : talkingTo?.name === person
+          ? images['rosto-' + talkingTo.id].src
+          : null;
+    if (portrait && face.getAttribute('src') !== portrait) face.src = portrait;
+    face.hidden = !portrait;
+    if (talkingTo) $('story').dataset.voice = person;
     $('next').textContent = story.length
       ? 'Continuar  ▸'
       : showingMovie
@@ -709,6 +724,7 @@
     if (skipped) resize();
     tentReady = null;
     delete images.leito;
+    delete images.olhar;
     delete images.lona;
     delete images.livre;
     save();
@@ -799,7 +815,16 @@
     $('act').hidden = true;
     $('notice').hidden = true;
     if (dist(o, hero) > 8) hero.d = direction(o.x - hero.x, o.y - hero.y);
-    if (map === vila) return notice(o.message);
+    if (map === vila) {
+      if (!o.name) return notice(o.message);
+      talkingTo = o;
+      say(vila.dialogue(o.id, state), () => {
+        talkingTo = null;
+        if (o.id === 'lia') state.metLia = true;
+        save();
+      });
+      return;
+    }
     if (map === mata) return exploreForest(o);
     if (o.index !== undefined) {
       if (state.wood.includes(o.index)) return;
@@ -1007,7 +1032,9 @@
       top('Diário do exilado', $('when').textContent);
       words(
         map === vila
-          ? 'Acordei na tenda do meio. Há uma trilha entre as tendas, o portão de madeira e uma escadaria no morro.'
+          ? state.metLia
+            ? 'Reconheci a voz da Lia. Foi ela que correu atrás da curandeira. A Nara ficou comigo no vale.'
+            : 'Acordei na tenda do meio. Tem uma elfa sentada na escadaria. Acho que a vi no vale.'
           : state.rescued
             ? 'Caí na gruta da encosta e fui parar no fundo de um vale, no centro da ilha. Duas colhedoras me encontraram. Lia foi buscar ajuda. Nara ficou comigo.'
             : state.crossed
@@ -1281,7 +1308,7 @@
       clock += dt;
       if (showingMovie) {
         if (!document.hidden) elapsed += dt;
-      } else if (map === mata) follow(dt);
+      } else if (map === mata || talkingTo) follow(dt);
       return;
     }
     if (mode !== 'play') return;
@@ -1396,7 +1423,22 @@
     if (marker.hidden === showMarker) marker.hidden = !showMarker;
   }
   function follow(dt) {
-    const tx = clamp(hero.x - cam.w * 0.5, 0, map.width - cam.w);
+    // Deixa as duas figuras acima do balão, inclusive em celulares deitados.
+    const k = dt ? 1 - Math.exp(-8.6 * dt) : 1;
+    if (map === vila && (talkingTo || cam.zoom !== 1)) {
+      // Mantém a posição do toque em coordenadas do mundo durante a aproximação.
+      const targetZoom = talkingTo ? 1.35 : 1;
+      const z = cam.zoom + (targetZoom - cam.zoom) * k;
+      cam.zoom = abs(z - targetZoom) < 0.001 ? targetZoom : z;
+      const w = cam.baseW / cam.zoom,
+        h = cam.baseH / cam.zoom;
+      cam.x += (cam.w - w) * 0.5;
+      cam.y += (cam.h - h) * 0.5;
+      cam.w = w;
+      cam.h = h;
+    }
+    const centerX = talkingTo ? (hero.x + talkingTo.x) / 2 : hero.x;
+    const tx = clamp(centerX - cam.w * 0.5, 0, map.width - cam.w);
     // Amplia a vista do rochedo na aproximação e dá espaço à fala na entrada.
     const look =
       map === mata && mode === 'play'
@@ -1406,10 +1448,15 @@
       map === vila
         ? cam.h * (0.57 + 0.195 * clamp((1380 - hero.y) / 340, 0, 1))
         : cam.anchor + look * (cam.h * 0.702 - cam.anchor);
-    const ty = clamp(hero.y - anchor, 0, map.height - cam.h);
-    const k = dt ? 1 - Math.exp(-8.6 * dt) : 1;
-    cam.x += (tx - cam.x) * k;
-    cam.y += (ty - cam.y) * k;
+    const ty = clamp(
+      talkingTo
+        ? max(hero.y, talkingTo.y) - cam.h * (innerHeight <= 540 ? 0.42 : 0.52)
+        : hero.y - anchor,
+      0,
+      map.height - cam.h,
+    );
+    cam.x = clamp(cam.x + (tx - cam.x) * k, 0, map.width - cam.w);
+    cam.y = clamp(cam.y + (ty - cam.y) * k, 0, map.height - cam.h);
   }
   function resize() {
     const ratio = innerWidth / innerHeight;
@@ -1427,14 +1474,23 @@
             ? 736
             : 804,
     );
-    cam = { w: h * ratio, h, anchor: min(442, h * 0.58), x: 0, y: 0 };
+    cam = {
+      zoom: 1,
+      baseW: h * ratio,
+      baseH: h,
+      w: h * ratio,
+      h,
+      anchor: min(442, h * 0.58),
+      x: 0,
+      y: 0,
+    };
     // Um pixel do mapa por pixel do Canvas. O navegador ajusta a superfície à tela.
     // Preserve os detalhes dos rostos em telas verticais, sem ampliar o mapa.
     const filmScale = showingMovie || mode === 'tent' ? min(2, 1600 / cam.w, max(1, 900 / cam.w)) : 1;
     screen.width = round(cam.w * filmScale);
     screen.height = round(cam.h * filmScale);
     follow(0);
-    if (images[0]?.width && (mode === 'panel' || showingMovie)) draw();
+    if (images[0]?.width && (mode === 'panel' || mode === 'story' || showingMovie)) draw();
   }
 
   window.addEventListener('resize', resize);
@@ -1663,7 +1719,8 @@
       return;
     }
     const t = clock;
-    ctx.setTransform(1, 0, 0, 1, -round(cam.x), -round(cam.y));
+    const zoom = cam.zoom ?? 1;
+    ctx.setTransform(zoom, 0, 0, zoom, -round(zoom * cam.x), -round(zoom * cam.y));
     const scenery = map === praia ? drawBeach(t) : map.draw(ctx, cam, t);
     if (path.length) {
       const { x, y } = path.at(-1);
@@ -1682,6 +1739,7 @@
     objects.sort((a, b) => a.y - b.y);
     for (const o of objects) {
       if (o === hero) renderHero();
+      else if (map === vila && o.name) vila.drawResident(ctx, o, t, talkingTo === o);
       else if (o.sprite) praia.drawObject(ctx, o, hero, t);
       else drawItem(o);
     }
@@ -1690,7 +1748,9 @@
       ctx.fillStyle = '#71695814';
       ctx.fillRect(cam.x, cam.y, cam.w, cam.h);
     }
-    if (map !== vila) for (const o of interactions) hint(o, o === focus);
+    if (map === vila) {
+      if (mode === 'play') for (const o of interactions) if (o.name) hint(o, false);
+    } else for (const o of interactions) hint(o, o === focus);
     if (mode === 'exit' && elapsed < 0.52) {
       ctx.fillStyle = 'rgba(255,239,203,' + (1 - elapsed / 0.52) ** 2 + ')';
       ctx.fillRect(round(cam.x), round(cam.y), screen.width, screen.height);

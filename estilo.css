@@ -823,7 +823,7 @@ h1 {
   }
 }
 
-/* Primeiro contato no vale */
+/* Primeiro contato no vale e conversas da vila */
 #story[data-voice] {
   --voice: var(--gold);
 }
@@ -871,4 +871,12 @@ h1 {
 }
 #skipTent:focus-visible {
   outline: 2px solid var(--light);
+}
+
+#story[data-voice='Guarda'] {
+  --voice: #a6ddbd;
+}
+[data-scene='vila'] #story[data-voice] #line {
+  background: linear-gradient(115deg, #132f29fa, #10231ff7 78%, #1b3028f7);
+  box-shadow: 0 3px 18px #020c14a8, inset 0 0 0 4px #162822, inset 0 0 0 5px #d7b16e45;
 }
