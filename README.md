@@ -4,7 +4,7 @@
 
 Deixaram você numa ilha deserta. A ordem de exílio dizia isso com todas as letras. Então quem deixou marcas de balde na pedra da cachoeira?
 
-[**Jogar no navegador**](https://soueufilipejose.github.io/Mare-do-Exilio/) · [Testar o cenário 2](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2) · [Ir direto à caverna](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2&inicio=gruta) · [Baixar o projeto](https://github.com/soueuFilipeJose/Mare-do-Exilio/archive/refs/heads/main.zip)
+[**Jogar no navegador**](https://soueufilipejose.github.io/Mare-do-Exilio/) · [Testar o cenário 2](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2) · [Ir direto à caverna](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2&inicio=gruta) · [Ver a queda e o despertar](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2&inicio=gruta&cena=1) · [Baixar o projeto](https://github.com/soueuFilipeJose/Mare-do-Exilio/archive/refs/heads/main.zip)
 
 ![O exilado em repouso, caminhada e corrida](assets/exilado.gif)
 
@@ -16,7 +16,9 @@ O exilado começa na beira do mar. Recolha três feixes de lenha entre os oito e
 
 O laço vermelho marca a bifurcação. A trilha da esquerda leva à nascente e a da direita segue para a ponte. Do outro lado do riacho, vire a oeste. Três pedras empilhadas e um pedaço de tecido marcam a entrada de uma caverna. Toque na boca da caverna ou use **E** perto da entrada. Avance as duas falas para entrar. Para voltar à praia, interaja com a placa no extremo sul ou escolha **Caminhar até a saída para a praia** no diário.
 
-A demonstração termina quando o exilado acorda perto da vila. Depois da conversa, você pode rever a cena ou voltar à exploração no instante anterior à queda.
+## No fundo do vale
+
+[Entrar na gruta e ver a cena](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=2&inicio=gruta&cena=1). Escolha **Entrar com som** para ouvir a queda e o despertar no vale. Ao abrir os olhos, você encontra duas colhedoras perto da vila. Toque na caixa de diálogo ou pressione **E**, **Espaço** ou **Enter** para avançar. As falas esperam por você. Depois da conversa, você pode rever a cena ou voltar à mata no instante anterior à queda.
 
 O link de teste com `?cenario=2` começa na mata e usa um salvamento separado. O atalho com `?cenario=2&inicio=gruta` sempre começa na entrada da caverna e mantém os outros dois salvamentos intactos. Para continuar a partida principal, use **Jogar no navegador**.
 
@@ -58,7 +60,8 @@ Após extrair o ZIP, abra `index.html` com a pasta `assets` ao lado. Também é 
 - `cenario.js` distribui as peças, ajusta as proporções e gera as colisões. Em `add('graveto', 682, 752, 40)`, os dois primeiros números indicam a posição na grade e o último define a largura em pixels do mundo. A altura acompanha a proporção do arquivo. Ao trocar uma peça, mantenha a transparência e a posição da base.
 - `praia.js` define a área de 4.992 × 3.328 unidades, desenha o chão, as sombras, a vegetação e o mar animado. A grade de posições usa um passo de 3,25 unidades. Esse passo se aplica às coordenadas. Os objetos preservam sua resolução. A arte da Enseada do Véu continua em `assets/enseada.webp` para uso futuro.
 - `mata.js` define as trilhas, o riacho, a ponte, a caverna e os pontos de interação do mapa de 3.456 × 3.456. As texturas WebP e os objetos PNG ficam em [assets/mata](assets/mata). O jogo carrega os recursos novos na primeira entrada na mata. Os dois mapas compartilham a função de composição de objetos e o cache de terreno.
-- `desfiladeiro.js` controla a caminhada na caverna, a queda, o som das pedras, a câmera e o despertar. As imagens da sequência só são carregadas ao interagir com a caverna.
+- `desfiladeiro.js` controla a caminhada, a câmera, a queda e o som das pedras. O apagão acontece enquanto o exilado ainda escorrega. As imagens da sequência são carregadas na entrada da gruta ou ao abrir o atalho da cena.
+- `despertar.js` contém as falas em `lines` e anima a visão do exilado, as folhas, as mechas, os olhares e a articulação das bocas sobre [a arte do vale](assets/mata/colheita.webp). Os recortes das duas figuras ficam em memória durante a cena. O ambiente sonoro fica em [vale.mp3](assets/mata/vale.mp3).
 - `vento.js` controla o ritmo e a flexibilidade das plantas em `profiles`. Para substituir um dos três modelos de coqueiro, ajuste também os contornos e os eixos das folhas em `palmas` e `troncos`. As coordenadas estão em pixels da imagem original.
 - `ondas.js` calcula a parte visível do mar. Pelo site, esse cálculo roda em um Web Worker. Ao abrir o arquivo localmente, o jogo executa a mesma simulação na página.
 - `jogo.js` contém a navegação, os controles, as interações e a lógica de exploração. As conexões entre células são calculadas ao carregar o cenário. As colisões ficam na base dos objetos, mesmo com as folhas em movimento.

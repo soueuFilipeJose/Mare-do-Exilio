@@ -6,9 +6,11 @@ const desfiladeiro = (() => {
   const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
   const ledge = 3.5,
     slip = ledge + 0.54,
-    hit = slip + 2.12,
-    wake = hit + 2.5,
-    duration = wake + 2.22;
+    rampEnd = slip + 2.12,
+    blackout = slip + 1.67,
+    hit = blackout + 1.66,
+    wake = hit + 0.97,
+    duration = wake + despertar.recovery;
   const path = [
     [640, 460],
     [685, 477],
@@ -42,26 +44,18 @@ const desfiladeiro = (() => {
       const p = (t - ledge) / (slip - ledge);
       return { x: 568 + 72 * p, y: 292 + 46 * p + 106 * p * p, cell: round(17 * p) };
     }
-    if (t < hit) {
-      const p = (t - slip) / (hit - slip);
-      const x = 640 + 330 * p + 338 * p * p;
-      const y = stone(x) - 13 - abs(sin(p * PI * 4)) * (4 + p * 6);
-      return { x, y, cell: round(17 + 26 * p) };
-    }
-    const time = t - hit,
-      slide = 1 - (1 - clamp(time / 0.49)) ** 3;
-    return {
-      x: 1308 + 84 * slide,
-      y: 859 + 5 * slide - abs(sin(min(1, time / 0.32) * PI)) * 9,
-      cell: min(63, 43 + floor(time * 29)),
-    };
+    // A tela já apagou antes de a encosta sair do enquadramento.
+    const p = (t - slip) / (rampEnd - slip);
+    const x = 640 + 330 * p + 338 * p * p;
+    const y = stone(x) - 13 - abs(sin(p * PI * 4)) * (4 + p * 6);
+    return { x, y, cell: round(17 + 26 * p) };
   }
   const PI = Math.PI;
   function rubble(g, t) {
     if (t < ledge) return;
     // Pedrinhas soltas e poeira têm velocidades e tempos de queda diferentes.
-    for (let i = 0; i < 92; i++) {
-      const start = i < 10 ? ledge + 0.02 * i : i < 68 ? slip + (hit - slip) * ((i - 10) / 58) : hit;
+    for (let i = 0; i < 68; i++) {
+      const start = i < 10 ? ledge + 0.02 * i : slip + (rampEnd - slip) * ((i - 10) / 58);
       const age = t - start;
       if (age < 0 || age > 0.78) continue;
       const p = pose(start);
@@ -90,49 +84,17 @@ const desfiladeiro = (() => {
     g.fillRect(0, 0, w, h);
     g.globalAlpha = 1;
   }
-  function rescue(g, w, h, t, image) {
-    const scale = max(w / 1536, min(h / 1024, w / 938));
-    const iw = scale * 1536,
-      ih = scale * 1024;
-    const top = (h - ih) * (h > ih ? 0.31 : 0.23);
-    g.fillStyle = '#081621';
-    g.fillRect(0, 0, w, h);
-    g.drawImage(image, (w - iw) / 2, top, iw, ih);
-    if (h > ih) {
-      const fade = g.createLinearGradient(0, top - 1, 0, top + ih + 1);
-      fade.addColorStop(0, '#081621');
-      fade.addColorStop(0.13, '#08162100');
-      fade.addColorStop(0.73, '#08162100');
-      fade.addColorStop(1, '#081621');
-      g.fillStyle = fade;
-      g.fillRect(0, top - 2, w, ih + 4);
-    }
-    const p = t - wake;
-    const open =
-      0.41 * smooth(p / 0.72) - 0.36 * smooth((p - 0.7) / 0.28) + 0.96 * smooth((p - 0.98) / 1.1);
-    if (open < 1) {
-      // A vista volta em duas tentativas. As pálpebras só ocultam a cena.
-      const cy = top + ih * 0.28;
-      const r = h * open;
-      g.fillStyle = '#04070d';
-      g.beginPath();
-      g.rect(0, 0, w, h);
-      g.moveTo(w / 2 + w * 0.78, cy);
-      g.ellipse(w / 2, cy, w * 0.78, max(0, r * 1.25), 0, 0, 2 * PI);
-      g.fill('evenodd');
-      shade(g, w, h, 1 - open);
-    }
-  }
-  function draw(g, images, t) {
+  function draw(g, images, t, speech) {
     const { width: w, height: h } = g.canvas;
     g.save();
     g.setTransform(1, 0, 0, 1, 0, 0);
-    if (t >= wake) rescue(g, w, h, t, images.socorro);
+    if (t >= wake) despertar.draw(g, images.colheita, t - wake, speech, t);
+    else if (t >= blackout) shade(g, w, h, 1);
     else {
       const p = pose(t),
         viewH = min(990, (1380 * h) / w, max(510, (390 * h) / w)),
         viewW = (viewH * w) / h;
-      const shake = t < hit ? 0 : 9 * max(0, 1 - (t - hit) * 3.8);
+      const shake = 2.5 * smooth((t - slip) / 0.5);
       const x = max(
         0,
         min(1536 - viewW, p.x - viewW * (0.36 + 0.21 * smooth((t - slip) / 2)) + shake * sin(t * 93)),
@@ -158,10 +120,10 @@ const desfiladeiro = (() => {
       } else {
         if (t >= slip) {
           g.save();
-          g.rotate(0.55 * (1 - smooth((t - hit + 0.07) / 0.24)));
+          g.rotate(0.55);
           g.fillStyle = '#08081770';
           g.beginPath();
-          g.ellipse(0, 13, t < hit ? 36 : 58, 6, 0, 0, 2 * PI);
+          g.ellipse(0, 13, 36, 6, 0, 0, 2 * PI);
           g.fill();
           g.restore();
         }
@@ -169,7 +131,7 @@ const desfiladeiro = (() => {
         g.drawImage(images.queda, (k % 8) * 240, floor(k / 8) * 224, 240, 224, -97, -91, 194, 182);
       }
       g.restore();
-      shade(g, w, h, 1 - smooth(t / 0.4) + smooth((t - hit - 0.9) / 0.65));
+      shade(g, w, h, 1 - smooth(t / 0.4) + smooth((t - blackout + 0.95) / 0.95));
     }
     g.restore();
   }
@@ -181,16 +143,27 @@ const desfiladeiro = (() => {
     [slip + 0.12, 2, 0.105, 1600],
     [slip + 0.83, 0.21, 0.15, 480],
     [slip + 1.42, 0.32, 0.17, 700],
-    [hit, 0.62, 0.65, 142],
-    [hit + 0.02, 0.29, 0.24, 720],
+    // A corrente de ar e as pedras ainda descem depois do corte.
+    [slip + 0.58, hit - slip - 0.58, 0.24, 630, true],
+    [blackout - 0.09, 0.52, 0.19, 1150],
+    [blackout + 0.37, 0.47, 0.18, 580],
+    [blackout + 0.85, 0.32, 0.11, 940],
+    [blackout + 1.12, 0.35, 0.08, 530],
+    [hit, 0.73, 0.82, 142],
+    [hit + 0.02, 0.31, 0.27, 630],
+    [hit + 0.22, 0.62, 0.26, 165],
+    [hit + 0.41, 0.35, 0.056, 780],
   ];
   function sound(from, to, audio, bus) {
-    for (const [time, length, volume, freq] of cues) {
+    for (const [time, length, volume, freq, rush] of cues) {
       if (from >= time || time > to) continue;
       const buf = audio.createBuffer(1, round(audio.sampleRate * length), audio.sampleRate);
       const data = buf.getChannelData(0);
-      for (let j = 0; j < data.length; j++)
-        data[j] = (Math.random() * 2 - 1) * (1 - j / data.length) ** 2;
+      for (let j = 0; j < data.length; j++) {
+        const p = j / data.length;
+        const envelope = rush ? sin(PI * p * p) : (1 - p) ** 2;
+        data[j] = (Math.random() * 2 - 1) * envelope;
+      }
       const src = audio.createBufferSource(),
         tone = audio.createBiquadFilter(),
         gain = audio.createGain();
@@ -202,5 +175,5 @@ const desfiladeiro = (() => {
       src.start();
     }
   }
-  return { draw, sound, duration };
+  return { draw, sound, duration, wake, blackout };
 })();

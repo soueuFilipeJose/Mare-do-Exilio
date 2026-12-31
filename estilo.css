@@ -822,3 +822,33 @@ h1 {
     height: 47px;
   }
 }
+
+/* Primeiro contato no vale */
+#story[data-voice] {
+  --voice: var(--gold);
+}
+#story[data-voice='Nara'] {
+  --voice: #94e5c6;
+}
+#story[data-voice='Lia'] {
+  --voice: #ffce85;
+}
+#story[data-voice] #line {
+  background: linear-gradient(110deg, #0b2832fa, #0a1d2df0 78%, #102d36eb);
+  border-color: #d7b16eab;
+  box-shadow: 0 3px 18px #020c14a8, inset 0 0 0 4px #09222d, inset 0 0 0 5px #d7b16e45;
+}
+#story[data-voice] #speakerName {
+  color: var(--voice);
+}
+#story[data-voice] #speakerName::before {
+  content: '';
+  display: inline-block;
+  width: 0.52em;
+  height: 0.75em;
+  margin-right: 0.56em;
+  border-radius: 95% 0 95% 0;
+  background: linear-gradient(125deg, var(--voice) 47%, transparent 50%, var(--voice) 54%);
+  transform: rotate(17deg);
+  vertical-align: baseline;
+}

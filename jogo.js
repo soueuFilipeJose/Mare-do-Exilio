@@ -30,7 +30,7 @@
     new Promise((done, fail) => {
       const img = (images[id] = new Image());
       img.onload = () => {
-        if (typeof id === 'string') images[id] = artwork(img);
+        if (typeof id === 'string' && id !== 'colheita') images[id] = artwork(img);
         done();
       };
       img.onerror = fail;
@@ -286,6 +286,18 @@
     showUntil = clock + 2.15;
   }
   const music = new Audio('assets/mare.mp3');
+  let valley;
+  function forestAmbience() {
+    if (!valley) {
+      valley = new Audio('assets/mata/vale.mp3');
+      valley.loop = true;
+      valley.volume = 0;
+    }
+    if (enabled && !document.hidden && showingMovie && elapsed >= desfiladeiro.wake) {
+      valley.volume = 0.23 * clamp((elapsed - desfiladeiro.wake) / 1.5, 0, 1);
+      if (valley.paused) valley.play().catch(() => {});
+    }
+  }
   music.loop = true;
   music.volume = 0.13;
   let context,
@@ -317,7 +329,14 @@
     if (enabled) {
       context?.resume().catch(() => {});
       music.play().catch(() => {});
-    } else music.pause();
+      if (showingMovie) {
+        if (surf) surf.gain.value = 0;
+        forestAmbience();
+      }
+    } else {
+      music.pause();
+      valley?.pause();
+    }
     if (master) master.gain.value = enabled ? 1 : 0;
     const label = enabled ? 'Silenciar' : 'Ativar som';
     $('sound').title = label + ' (M)';
@@ -510,7 +529,11 @@
       if (onFinish) onFinish();
       return;
     }
-    const [person, phrase] = story.shift();
+    const [person, phrase, glance] = story.shift();
+    if (showingMovie) {
+      speech = despertar.line(person, phrase, elapsed, glance);
+      $('story').dataset.voice = person;
+    } else delete $('story').dataset.voice;
     $('speakerName').textContent = person;
     $('phrase').textContent = phrase;
     $('face').hidden = person !== 'Exilado';
@@ -523,13 +546,14 @@
 
   // As ilustrações mais pesadas só são requisitadas ao examinar a caverna.
   let movie,
+    speech,
     showingMovie = false,
     elapsed = 0;
   function loadMovie() {
     if (!movie)
       movie = Promise.all([
         load('desfiladeiro', 'mata/desfiladeiro.webp'),
-        load('socorro', 'mata/socorro.webp'),
+        load('colheita', 'mata/colheita.webp'),
         load('queda', 'queda.png'),
       ]).then(
         () => true,
@@ -552,34 +576,25 @@
       return;
     }
     showingMovie = true;
+    speech = null;
     elapsed = 0;
+    resize();
     if (surf) surf.gain.value = 0;
     music.volume = 0.055;
+    if (valley) {
+      valley.pause();
+      valley.currentTime = 0;
+    }
+    if (enabled) forestAmbience();
     transition('film');
   }
   function awaken() {
-    draw();
-    say(
-      [
-        ['Tecelã', 'Ele abriu os olhos. Ei… consegue me ouvir? Segure este pano aqui, na testa.'],
-        ['Exilado', 'Meus óculos… Onde eu estou?'],
-        [
-          'Pescadora',
-          'Aqui, seus óculos. A gente te encontrou no fundo do desfiladeiro, bem perto da nossa vila.',
-        ],
-        ['Exilado', 'Uma vila? Mas disseram que a ilha era deserta…'],
-        [
-          'Tecelã',
-          'Deserta? Quem te disse isso nunca foi à nossa feira. Devagar… pode se apoiar em mim.',
-        ],
-      ],
-      () => {
-        state.rescued = true;
-        updateHUD();
-        save();
-        show('end');
-      },
-    );
+    say(despertar.lines, () => {
+      state.rescued = true;
+      updateHUD();
+      save();
+      show('end');
+    });
   }
   function exploreForest(o) {
     switch (o.id) {
@@ -764,8 +779,15 @@
     return el;
   }
   function resume() {
+    const leavingFilm = showingMovie;
     showingMovie = false;
+    speech = null;
     panel.close();
+    if (leavingFilm) {
+      despertar.release();
+      valley?.pause();
+      resize();
+    }
     transition('play');
     $('notice').hidden = true;
   }
@@ -830,7 +852,7 @@
       top('Diário do exilado', $('when').textContent);
       words(
         state.rescued
-          ? 'Lembro da pedra cedendo sob a bota. Quando abri os olhos, duas elfas estavam cuidando de mim perto da vila.'
+          ? 'Caí na gruta da encosta e fui parar no fundo de um vale, no centro da ilha. Duas colhedoras me encontraram. Lia foi buscar ajuda. Nara ficou comigo.'
           : state.crossed
             ? 'A trilha dobra para oeste depois da ponte. Talvez encontre um abrigo entre as rochas.'
             : state.ribbon
@@ -896,10 +918,22 @@
       );
       update();
       btn('Voltar ao jogo', resume, 'primary');
+    } else if (view === 'cavePreview') {
+      top('A gruta', 'Dia 3 · Mata das Vigias');
+      words('A pedra está gasta. Alguém passa por aqui. Pelo menos lá dentro eu vou dormir no seco.');
+      btn(
+        'Entrar com som',
+        () => {
+          audioSwitch(true);
+          enterCave();
+        },
+        'primary',
+      );
+      btn('Entrar sem som', enterCave);
     } else if (view === 'end') {
-      top('À entrada da vila', 'Dia 3 · Fim da demonstração');
+      top('No fundo do vale', 'Dia 3 · Fim da demonstração');
       words(
-        'Apoiado nas duas elfas, dei os primeiros passos em direção às casas. Alguém lá dentro começou a cantar. Era a mesma voz que ouvi na praia.',
+        'Os passos de Lia se perderam na trilha. Enquanto apertava o lenço contra a minha testa, Nara começou a cantar baixinho. Eu conhecia aquela voz. Era a mesma que eu tinha ouvido na praia.',
       );
       btn('Explorar a mata antes da queda', resume, 'primary');
       btn('Rever a cena', enterCave);
@@ -938,6 +972,10 @@
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     if (mode === 'panel') {
       if ((tab === 'journal' && k === 'KeyJ') || (tab === 'preview' && k === 'KeyP')) resume();
+      return;
+    }
+    if (showingMovie && k === 'KeyM') {
+      audioSwitch(!enabled);
       return;
     }
     if (mode === 'story' && (action || k === 'Escape')) {
@@ -983,6 +1021,7 @@
     if (document.hidden) {
       oldTime = 0;
       music.pause();
+      valley?.pause();
       context?.suspend();
       if (mode === 'play') save();
     } else if (enabled) audioSwitch(true);
@@ -1062,6 +1101,12 @@
       if (document.hidden) return;
       if (enabled && master) desfiladeiro.sound(elapsed, elapsed + dt, context, master);
       elapsed += dt;
+      if (enabled) {
+        const { wake, blackout } = desfiladeiro;
+        music.volume =
+          0.055 * (clamp((blackout - elapsed) / 1.4, 0, 1) + clamp((elapsed - wake) / 3, 0, 1));
+        if (elapsed >= wake && elapsed < wake + 1.6) forestAmbience();
+      }
       if (elapsed >= desfiladeiro.duration) awaken();
       return;
     }
@@ -1077,7 +1122,9 @@
     }
     if (mode === 'story') {
       clock += dt;
-      if (map === mata && !showingMovie) follow(dt);
+      if (showingMovie) {
+        if (!document.hidden) elapsed += dt;
+      } else if (map === mata) follow(dt);
       return;
     }
     if (mode !== 'play') return;
@@ -1207,8 +1254,10 @@
     const h = min(map.width / ratio, ratio < 0.69 ? 952 : ratio >= 1.9 && innerHeight < 540 ? 736 : 804);
     cam = { w: h * ratio, h, anchor: min(442, h * 0.58), x: 0, y: 0 };
     // Um pixel do mapa por pixel do Canvas. O navegador ajusta a superfície à tela.
-    screen.width = round(cam.w);
-    screen.height = round(cam.h);
+    // Preserve os detalhes dos rostos em telas verticais, sem ampliar o mapa.
+    const filmScale = showingMovie ? min(2, 1600 / cam.w, max(1, 900 / cam.w)) : 1;
+    screen.width = round(cam.w * filmScale);
+    screen.height = round(cam.h * filmScale);
     follow(0);
     if (images.areia?.width && (mode === 'panel' || showingMovie)) draw();
   }
@@ -1431,7 +1480,7 @@
   }
   function draw() {
     if (showingMovie) {
-      desfiladeiro.draw(ctx, images, elapsed);
+      desfiladeiro.draw(ctx, images, elapsed, speech);
       return;
     }
     const t = clock;
@@ -1465,13 +1514,18 @@
     for (const o of interactions) hint(o, o === focus);
   }
 
+  let lastStoryFrame = -Infinity;
   function loop(time) {
     const dt = oldTime ? min(0.055, (time - oldTime) / 1000) : 0;
     oldTime = time;
     uiTime += dt;
     tick(dt);
-    if (mode === 'play' || mode === 'film' || mode === 'night' || (mode === 'story' && !showingMovie))
-      draw();
+    if (mode === 'story' && showingMovie) {
+      if (time - lastStoryFrame >= 32 && !document.hidden) {
+        draw();
+        lastStoryFrame = time;
+      }
+    } else if (mode === 'play' || mode === 'film' || mode === 'night' || mode === 'story') draw();
     const preview = $('sample');
     if (preview) {
       const b = preview.getContext('2d');
@@ -1498,6 +1552,10 @@
       transition('play');
       $('loading').hidden = true;
       draw();
+      if (previewCave && params.get('cena') === '1') {
+        loadMovie();
+        show('cavePreview');
+      }
       requestAnimationFrame(loop);
     })
     .catch((err) => {
