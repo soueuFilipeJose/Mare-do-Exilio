@@ -12,7 +12,19 @@ const palacio = (() => {
   const between = (t, a, b, c, d) => step(t, a, b) * (1 - step(t, c, d));
   const $ = (id) => document.getElementById(id);
   const directory = 'assets/palacio/';
-  const files = ['entrada', 'convite', 'portas', 'sala', 'elenco', 'audiencia', 'resposta', 'lira', 'pena'];
+  const files = [
+    'entrada',
+    'convite',
+    'portas',
+    'sala',
+    'elenco',
+    'audiencia',
+    'resposta',
+    'lira',
+    'pena',
+    'conselheira',
+    'expressoes',
+  ];
   const turns = {
     arq: 'Arqueira',
     spear: 'Guarda',
@@ -35,27 +47,157 @@ const palacio = (() => {
         ? 'A princesa pediu que eu te levasse até ela. Cuidado com o último degrau.'
         : 'O homem da gruta. A princesa quer te ouvir. Venha comigo.';
     const history = conversas.saw(s, 'cura', 'special');
+    // Cada grupo tem um peso de duração e uma sequência de poses para a fala.
+    // A guia só marca os gestos visíveis, com espaços entre as palavras.
+    // A maiúscula marca a tônica, ":" sustenta o som e "-" faz a pausa.
+    const escort =
+      watch === 'arq'
+        ? [
+            [1.25, 'a priEza pediu'],
+            [1.23, 'ie levA seEla'],
+            [0.26, '--'],
+            [1.48, 'kuIda doUti mdegrAu'],
+          ]
+        : [
+            [1.2, 'uOme da grUta'],
+            [0.3, '--'],
+            [1.55, 'a priEza kE tiovI'],
+            [0.25, '--'],
+            [0.94, 'vEia komIgu'],
+          ];
+    const name = proper
+      ? [
+          [0.12, '-'],
+          [0.64, namePoses(proper)],
+        ]
+      : [];
+    const greeting = [
+      [1.58, 'pOdi baixA ras mAu:s'],
+      ...name,
+      [0.4, '--'],
+      [1.74, 'a lIa me kotOu da kEda'],
+      [0.34, '--'],
+      [1.04, 'aida dOi:'],
+    ];
+    const question =
+      s.note && !history
+        ? [
+            [1.66, 'si ovIse aGei katAr'],
+            [0.32, '--'],
+            [2.62, 'kei madOu vosE pra kA sabIa dEla'],
+            [0.32, '--'],
+            [1.36, 'vosE apagOu fOgu'],
+          ]
+        : [
+            [1.1, 'tEti si lebrAr'],
+            [0.36, '--'],
+            [1.99, 'kuaO ela parOu di katAr'],
+            [0.61, '---'],
+            [2.16, 'xegOu a xamAr vosE pelu nOmi'],
+          ];
+    // A pausa curta entre as duas palavras e o olhar depois de "anos" são intencionais.
+    const elderReply = [
+      [0.62, 'tre:is'],
+      [0.22, 'sA'],
+      [0.32, 'Aa'],
+      [0.34, 'nou'],
+      [0.32, 's-'],
+    ];
     const lines = [
-      [0.55, 4.97, watch, first],
+      [0.55, 4.97, watch, first, escort],
       [6.13, 8.54, 'exile', 'Essas pedras… são túmulos?'],
-      [8.81, 13.52, watch, 'Aqui repousam as antigas rainhas. Daqui em diante, fale baixo.'],
-      [21.55, 25.76, 'elder', 'Pare sobre o sol de pedra, forasteiro. Mãos à vista.'],
-      [26.07, 28.72, 'mage', 'Alteza… o fio vermelho.'],
+      [
+        8.81,
+        13.52,
+        watch,
+        'Aqui repousam as antigas rainhas. Daqui em diante, fale baixo.',
+        [
+          [2.19, 'akI repOuza as atIga raIas'],
+          [0.39, '--'],
+          [1.1, 'dakI e diAte'],
+          [0.91, 'fAle bAixu'],
+        ],
+      ],
+      [
+        21.55,
+        25.76,
+        'elder',
+        'Pare sobre o sol de pedra, forasteiro. Mãos à vista.',
+        [
+          [1.47, 'pAre sobre o sOl'],
+          [1.22, 'di pEdra foraTeiru'],
+          [0.4, '--'],
+          [0.99, 'mAuza vIta'],
+        ],
+      ],
+      [
+        26.07,
+        28.72,
+        'mage',
+        'Alteza… o fio vermelho.',
+        [
+          [0.85, 'atE:za'],
+          [0.47, '--'],
+          [1.24, 'u fIu vermElu'],
+        ],
+      ],
       [
         29.47,
         34.84,
         'princess',
         (proper ? 'Pode baixar as mãos, ' + proper + '. ' : 'Pode baixar as mãos. ') +
           'A Lia me contou da queda. Ainda dói?',
+        greeting,
       ],
       [35.06, 38.05, 'exile', 'Só quando eu rio. Por enquanto, tudo bem.'],
-      [38.35, 42.03, 'princess', 'Vou tentar manter a seriedade. Posso ver a pena?'],
+      [
+        38.35,
+        42.03,
+        'princess',
+        'Vou tentar manter a seriedade. Posso ver a pena?',
+        [
+          [2.01, 'vOu tetAr mate a seri dAde'],
+          [0.27, '--'],
+          [1.22, 'pOsu ve a pEna'],
+        ],
+      ],
       [42.91, 47.09, 'exile', 'Achei na praia. Havia pegadas ao lado dela, indo pra mata.'],
-      [47.45, 51.99, 'sister', 'Três voltas e a ponta por dentro… Irmã, fui eu que dei esse nó.'],
-      [52.27, 54.49, 'princess', 'Pra quem, Lira?'],
-      [54.89, 58.76, 'sister', 'Pra vigia da praia do sul. No dia em que ela sumiu.'],
+      [
+        47.45,
+        51.99,
+        'sister',
+        'Três voltas e a ponta por dentro… Irmã, fui eu que dei esse nó.',
+        [
+          [1.91, 'trez vOta ea pOta por detru'],
+          [0.46, '--'],
+          [0.51, 'irmA:'],
+          [1.4, 'fuI eu ki dei Ese nO'],
+        ],
+      ],
+      [
+        52.27,
+        54.49,
+        'princess',
+        'Pra quem, Lira?',
+        [
+          [0.85, 'pra kei:'],
+          [0.24, '--'],
+          [0.81, 'lI:ra'],
+        ],
+      ],
+      [
+        54.89,
+        58.76,
+        'sister',
+        'Pra vigia da praia do sul. No dia em que ela sumiu.',
+        [
+          [1.79, 'pra vigIa da prAia du sU:'],
+          [0.36, '--'],
+          [1.65, 'no dIa ki ela sumIu'],
+        ],
+      ],
       [59.02, 60.98, 'exile', 'Há quanto tempo?'],
-      [61.56, 63.57, 'elder', 'Três anos.'],
+      [61.56, 63.57, 'elder', 'Três anos.', elderReply],
       [
         64.05,
         68.57,
@@ -73,20 +215,17 @@ const palacio = (() => {
         s.note && !history
           ? 'Se ouvisse alguém cantar? Quem mandou você pra cá sabia dela. Você apagou o fogo?'
           : 'Tente se lembrar. Quando ela parou de cantar… chegou a chamar você pelo nome?',
+        question,
       ],
     ];
-    return lines.map(([start, end, id, text]) => {
-      const voice = despertar.line(id, text, start);
-      return {
-        id,
-        start,
-        end,
-        name: id === 'sister' && start > 52 ? 'Lira' : seats[id],
-        text,
-        voice,
-        speed: min(1, (end - start - 0.18) / voice.duration),
-      };
-    });
+    return lines.map(([start, end, id, text, groups]) => ({
+      id,
+      start,
+      end,
+      text,
+      name: id === 'sister' && start > 52 ? 'Lira' : seats[id],
+      keys: speechKeys(groups, end - start),
+    }));
   }
 
   function buffer(w, h) {
@@ -125,7 +264,7 @@ const palacio = (() => {
         [249, 112, 16, 0.04],
         [277, 115, 12, 0.2],
       ],
-      mouth: [263, 146, 22, 0.12],
+      cel: 6,
       skin: '#e89a6f',
     },
     {
@@ -137,7 +276,7 @@ const palacio = (() => {
         [617, 117, 16, -0.2],
         [648, 107, 20, -0.32],
       ],
-      mouth: [636, 140, 18, -0.29],
+      cel: 7,
       skin: '#f5b381',
     },
     {
@@ -146,7 +285,7 @@ const palacio = (() => {
       x: 1088,
       foot: 850,
       eyes: [[1110, 125, 15, 0]],
-      mouth: [1119, 154, 14, 0],
+      cel: 8,
       skin: '#e7985b',
     },
     {
@@ -155,97 +294,111 @@ const palacio = (() => {
       x: 1535,
       foot: 850,
       eyes: [[1568, 126, 16, 0]],
-      mouth: [1581, 154, 15, 0],
+      cel: 9,
       skin: '#e5955d',
     },
   ];
-  const invite = [
-    {
-      eyes: [
-        [470, 255, 47, 0.07],
-        [548, 255, 46, -0.07],
-      ],
-      mouth: [510, 317, 42, 0],
-      skin: '#e4945c',
-    },
-    {
-      eyes: [
-        [1294, 256, 47, 0.08],
-        [1370, 256, 46, -0.1],
-      ],
-      mouth: [1334, 317, 48, 0],
-      skin: '#e4935b',
-    },
-  ];
+  const invite = [{ cel: 0 }, { cel: 1 }];
   const women = [
-    {
-      eyes: [
-        [813, 173, 29, 0.11],
-        [867, 171, 29, -0.12],
-      ],
-      mouth: [842, 210, 28, -0.01],
-      skin: '#faac83',
-    },
+    { cel: 2 },
     {
       eyes: [
         [357, 395, 25, 0.44],
         [396, 406, 17, 0.32],
       ],
-      mouth: [361, 430, 24, 0.53],
       skin: '#f1a574',
     },
-    {
-      eyes: [
-        [802, 214, 49, 0.14],
-        [884, 209, 49, -0.18],
-      ],
-      mouth: [850, 282, 34, 0],
-      skin: '#ed9268',
-    },
+    { cel: 5 },
     {
       eyes: [
         [105, 651, 46, 0.38],
         [170, 678, 38, 0.26],
       ],
-      mouth: [127, 731, 34, 0.3],
       skin: '#ed976c',
     },
-    {
-      eyes: [
-        [484, 452, 56, 0.23],
-        [574, 462, 50, 0.05],
-      ],
-      mouth: [523, 543, 43, 0.12],
-      skin: '#fbad83',
-    },
-    {
-      eyes: [
-        [992, 248, 37, 0.26],
-        [1077, 237, 56, -0.32],
-      ],
-      mouth: [1053, 313, 37, -0.06],
-      skin: '#f5a077',
-    },
+    { cel: 3 },
+    { cel: 4 },
   ];
+  const councillor = { cel: 10 };
   const pulse = (t, marks) => {
     for (const at of marks)
       if (t >= at && t < at + 0.245) return between(t, at, at + 0.072, at + 0.111, at + 0.245);
     return 0;
   };
-  function talking(line, id, time) {
-    if (line?.id !== id) return [0, 0];
-    let height = 0,
-      rounding = 0;
-    const age = (time - line.start) / line.speed;
-    for (const b of line.voice.beats) {
-      const a = age - b.at;
-      if (a < -0.063) break;
-      if (a > 0.17) continue;
-      const k = between(a, -0.063, 0.031, 0.049, 0.163);
-      height = max(height, k * b.height);
-      if (b.round) rounding = max(rounding, k);
+  // O primeiro valor seleciona a abertura da mandíbula (0–8), o segundo
+  // o arredondamento (0–3). A forma dos lábios é própria de cada plano.
+  const poses = {
+    '-': [0, 0],
+    m: [0, 0],
+    p: [0, 0],
+    b: [0, 0],
+    f: [1.1, 0],
+    v: [1.4, 0],
+    s: [1.6, 0],
+    z: [1.7, 0],
+    x: [2, 1],
+    a: [5.2, 0],
+    A: [7.1, 0],
+    e: [3.3, 0],
+    E: [4.9, 0],
+    i: [2.5, 0],
+    I: [3.8, 0],
+    o: [4.1, 2],
+    O: [5.85, 2],
+    u: [2.8, 2.6],
+    U: [3.5, 3],
+    r: [2.4, 0],
+  };
+  function namePoses(name) {
+    return (
+      name
+        .normalize('NFD')
+        .toLowerCase()
+        .replace(/[^aeioumbpfv]/g, '')
+        .slice(0, 7) || 'eia'
+    );
+  }
+  function speechKeys(groups, duration) {
+    if (!groups) return [];
+    const keys = [[0, 0, 0]];
+    const unit = (duration - 0.26) / groups.reduce((n, [weight]) => n + weight, 0);
+    let offset = 0.085;
+    // As vogais tônicas duram mais que o contato breve das consoantes.
+    const length = (c) => (/[AEIOU]/.test(c) ? 1.4 : /[aeiou:-]/.test(c) ? 1.1 : 0.83);
+    for (const [weight, notes] of groups) {
+      const letters = notes.replace(/ /g, '');
+      const unitTime = (unit * weight) / [...letters].reduce((n, c) => n + length(c), 0);
+      for (const letter of letters) {
+        const hold = unitTime * length(letter);
+        const pose = letter === ':' ? keys[keys.length - 1].slice(1) : poses[letter] || [2, 0];
+        keys.push([offset + hold * 0.5, ...pose]);
+        offset += hold;
+      }
     }
-    return [height, rounding];
+    keys.push([duration - 0.045, 0, 0]);
+    // A mandíbula acompanha as vogais vizinhas. Os lábios começam a arredondar
+    // antes do som e mantêm o fechamento completo para M, P e B.
+    return keys.map(([at, h, r], n) => {
+      if (!h) return [at, 0, 0];
+      const prev = keys[n - 1],
+        next = keys[n + 1];
+      const k = Math.min(0.18, 0.03 / (next[0] - prev[0]));
+      return [at, h + k * (prev[1] + next[1] - 2 * h), 0.66 * r + 0.22 * next[2] + 0.12 * prev[2]];
+    });
+  }
+  function articulation(line, id, t) {
+    if (line?.id !== id) return [0, 0];
+    const age = t - line.start;
+    const keys = line.keys;
+    for (let n = 1; n < keys.length; n++) {
+      const [end, h, r] = keys[n];
+      if (age > end) continue;
+      const [start, h0, r0] = keys[n - 1];
+      const progress = (age - start) / (end - start);
+      const u = 0.52 * smooth(progress) + 0.48 * progress;
+      return [h0 + (h - h0) * u, r0 + (r - r0) * u];
+    }
+    return [0, 0];
   }
   function shape(g, d, color) {
     g.fillStyle = color;
@@ -287,63 +440,74 @@ const palacio = (() => {
     );
     g.restore();
   }
-  function lips(g, mouth, amount, rounding, base, rest) {
-    if (!rest && amount < 0.038) return;
-    const [x, y, w, a] = mouth;
-    g.save();
-    g.translate(x, y);
-    g.rotate(a);
-    g.scale(w / 40, w / 40);
-    if (rest) {
-      const r = g.createRadialGradient(0, 1, 11, 0, 1, 25);
-      r.addColorStop(0, base);
-      r.addColorStop(0.49, base);
-      r.addColorStop(1, base + '00');
-      g.fillStyle = r;
-      g.fillRect(-24, -15, 48, 34);
-    }
-    const h = amount * (10 + 4 * rounding);
-    g.scale(1 - 0.24 * rounding, 1);
-    const gap =
-      'M-20 0 Q-10 ' +
-      (-1 - 0.75 * h) +
-      ' 0 ' +
-      -0.55 * h +
-      ' Q10 ' +
-      (-1 - 0.75 * h) +
-      ' 20 0 Q1 ' +
-      (2 + 1.82 * h) +
-      ' -20 0';
-    shape(
-      g,
-      'M-20 0 Q-6 ' +
-        (-7 - 0.58 * h) +
-        ' 0 ' +
-        (-5 - 0.48 * h) +
-        ' Q8 ' +
-        (-7 - 0.52 * h) +
-        ' 20 0 Q0 ' +
-        (16 + 1.51 * h) +
-        ' -20 0',
-      '#d26049',
-    );
-    shape(g, gap, '#501c21');
-    if (h > 2) {
+  // O atlas contém os lábios pintados, a sombra do queixo e as transições
+  // de cada desenho. As coordenadas acompanham a cabeça no plano original.
+  const patches = [
+    [467, 294],
+    [1291, 294],
+    [799, 187],
+    [480, 517],
+    [1010, 290],
+    [807, 257],
+    [241, 132],
+    [617, 127],
+    [1100, 141],
+    [1561, 141],
+    [666, 411],
+  ];
+  function speak(g, atlas, i, aperture, roundness) {
+    const [x, y] = patches[i];
+    const [w, h, row, col] =
+      i === 10 ? [192, 156, 904, 0] : i >= 6 ? [40, 34, 768, i - 6] : [86, 64, floor(i / 2) * 256, i % 2];
+    const stepX = floor(aperture);
+    const stepY = Math.round(roundness);
+    const sx = (col * 9 + stepX) * w;
+    const sy = row + stepY * h;
+    g.drawImage(atlas, sx + 1, sy + 1, w - 2, h - 2, x + 1, y + 1, w - 2, h - 2);
+    // Intercalar apenas quadros contíguos preserva o contorno e a sombra do lábio.
+    const partial = aperture - stepX;
+    if (partial > 0.01) {
       g.save();
-      g.clip(new Path2D(gap));
-      if (h > 3.7) oval(g, 0, -h * 0.62, 15, 0.27 * h, '#ffe8ce');
-      oval(g, 1, h + 2, 14, h * 0.58, '#c95a57');
+      g.globalAlpha *= partial;
+      g.drawImage(atlas, sx + w + 1, sy + 1, w - 2, h - 2, x + 1, y + 1, w - 2, h - 2);
       g.restore();
     }
-    oval(g, 0, 3.8 + 0.84 * h, 4, 0.8, '#ffbd98');
-    g.restore();
   }
-  function face(g, person, t, marks, line, id, rest = false) {
+  function face(g, atlas, person, t, marks, line, id) {
     const closure = pulse(t, marks);
-    if (closure)
-      person.eyes.forEach((eye, i) => blink(g, eye, i ? pulse(t - 0.007, marks) : closure, person.skin, i));
-    const [mouth, roundness] = talking(line, id, t);
-    lips(g, person.mouth, mouth, roundness, person.skin, rest);
+    const i = person.cel;
+    if (closure) {
+      if (i < 6 || i === 10) eyelids(g, atlas, i, closure);
+      else
+        person.eyes.forEach((eye, n) =>
+          blink(g, eye, n ? pulse(t - 0.007, marks) : closure, person.skin, n),
+        );
+    }
+    if (i === undefined) return;
+    let [height, round] = articulation(line, id, t);
+    // Lira prende o fôlego ao reconhecer o nó.
+    if (i === 3) height = max(height * 0.86, 5.5 * (1 - step(t, 47.24, 47.55)));
+    if (i === 5) height = max(height, 2 * (1 - step(t, 64.12, 64.82)));
+    if (height > 0.06 || i === 3 || i === 5) speak(g, atlas, i, height, round);
+  }
+  // Sob a pálpebra, a íris permanece parada. A última pose é a piscada fechada.
+  function eyelids(g, atlas, i, closure) {
+    const frame = Math.round(5 * closure) - 1;
+    if (frame < 0) return;
+    if (i === 10) {
+      g.drawImage(atlas, 332 * frame + 1, 1833, 330, 126, 617, 257, 330, 126);
+      return;
+    }
+    const [x, y] = [
+      [510, 255],
+      [1332, 256],
+      [840, 172],
+      [530, 457],
+      [1035, 241],
+      [843, 212],
+    ][i];
+    const n = 5 * i + frame;
+    g.drawImage(atlas, (n % 8) * 200 + 1, 1529 + floor(n / 8) * 76, 198, 74, x - 99, y - 37, 198, 74);
   }
   function glow(g, x, y, r, color) {
     const m = g.createRadialGradient(x, y, 0, x, y, r);
@@ -424,7 +588,8 @@ const palacio = (() => {
     }
     g.restore();
   }
-  function foreground(g, img, i, x, y, height, t, current, voice) {
+  function foreground(g, images, i, x, y, height, t, current, voice) {
+    const img = images.elenco;
     const a = actorParts[i],
       s = height / 824;
     g.save();
@@ -441,7 +606,9 @@ const palacio = (() => {
     g.translate(x, y);
     g.scale(s, s);
     const talking = current?.id === voice;
-    const rise = talking ? between(t, current.start, current.start + 0.5, current.end - 0.4, current.end) : 0;
+    const rise = talking
+      ? between(t, current.start, current.start + 0.5, current.end - 0.4, current.end)
+      : 0;
     g.translate(-a.x, -a.foot);
     // Os pés e a ponteira do bastão não saem do chão.
     g.drawImage(img, a.left, 348, a.width, 516, a.left, 348, a.width, 516);
@@ -451,6 +618,7 @@ const palacio = (() => {
     g.drawImage(img, a.left, 0, a.width, 357, a.left, 0, a.width, 357);
     face(
       g,
+      images.expressoes,
       a,
       t,
       i === 0
@@ -463,7 +631,8 @@ const palacio = (() => {
     );
     g.restore();
   }
-  function invitation(g, img, t, current, archer) {
+  function invitation(g, images, t, current, archer) {
+    const img = images.convite;
     const n = archer ? 1 : 0,
       a = invite[n],
       z = 1.092 + 0.096 * step(t, 0, 5);
@@ -473,7 +642,7 @@ const palacio = (() => {
     g.rotate(0.009 * sin(t * 1.63));
     g.translate(-(archer ? 1323 : 492), 0);
     g.drawImage(img, 887 * n, 0, 887, 887, 887 * n, 0, 887, 887);
-    face(g, a, t, [1.51, 4.24], current, archer ? 'arq' : 'spear');
+    face(g, images.expressoes, a, t, [1.51, 4.24], current, archer ? 'arq' : 'spear');
     g.restore();
     light(g, t, 1230, 0, 0.96);
     air(g, t, 8, 43);
@@ -504,7 +673,7 @@ const palacio = (() => {
     const size = 1265 + 61 * step(t, 8, 11) + 80 * side;
     foreground(
       g,
-      img.elenco,
+      img,
       archer ? 3 : 2,
       x,
       145 + size + 7 * sin((u * 2 * PI) / 0.62 + 0.9),
@@ -593,8 +762,8 @@ const palacio = (() => {
     const flank = min(396, half * 0.613) * z;
     const h = 507 * z;
     const foot = 792 + 73 * move + 370 * advance + bounce * 1.4;
-    foreground(g, img.elenco, 0, C - flank, foot, h, t, current, 'elder');
-    foreground(g, img.elenco, 1, C + flank, foot, h * 1.02, t, current, 'mage');
+    foreground(g, img, 0, C - flank, foot, h, t, current, 'elder');
+    foreground(g, img, 1, C + flank, foot, h * 1.02, t, current, 'mage');
     air(g, t, 7, 26);
     if (t < 18.75) gate(g, img, t);
   }
@@ -646,6 +815,7 @@ const palacio = (() => {
     g.drawImage(img.audiencia, 558, 43, 529, 432, 558, 43, 529, 432);
     face(
       g,
+      img.expressoes,
       women[0],
       t,
       [30.22, 33.76, 37.76, 40.05, 43.83, 48.24, 52.04, 55.02, 59.01],
@@ -653,7 +823,15 @@ const palacio = (() => {
       'princess',
     );
     g.restore();
-    face(g, women[1], t, [31.22, 36.69, 40.23, 46.44, 49.96, 54.45, 58.47], current, 'sister');
+    face(
+      g,
+      img.expressoes,
+      women[1],
+      t,
+      [31.22, 36.69, 40.23, 46.44, 49.96, 54.45, 58.47],
+      current,
+      'sister',
+    );
     light(g, t, 1218, 0, 0.76);
     glow(g, 852 + 22 * sin(t), 233, 124, '#ffbc7110');
     air(g, t, 5, 62);
@@ -694,10 +872,12 @@ const palacio = (() => {
     g.rotate(-0.009 * reaction + 0.006 * sin(t * 1.7));
     g.translate(-525, -624 - 3 * reaction + 1.5 * cos(2.4 * t));
     g.clip(
-      new Path2D('M242 540L271 404L336 380L354 223L550 218L662 370L685 494L585 582L542 623L500 636L345 630Z'),
+      new Path2D(
+        'M242 540L271 404L336 380L354 223L550 218L662 370L685 494L585 582L542 623L500 636L345 630Z',
+      ),
     );
     g.drawImage(img.lira, 230, 200, 490, 450, 230, 200, 490, 450);
-    face(g, women[4], t, [48.69, 51.98, 54.55, 54.87, 58.63], line, 'sister', true);
+    face(g, img.expressoes, women[4], t, [48.69, 51.98, 54.55, 54.87, 58.63], line, 'sister');
     g.restore();
     g.save();
     g.translate(1087, 393);
@@ -705,7 +885,7 @@ const palacio = (() => {
     g.translate(-1087, -393 + sin(t * 2.27) * 2);
     g.clip(new Path2D('M873 247L895 123L1011 4H1156L1249 103L1281 188L1228 370L1080 415L973 350Z'));
     g.drawImage(img.lira, 849, 0, 470, 455, 849, 0, 470, 455);
-    face(g, women[5], t, [49.98, 53.79, 57.75, 59.99], line, 'princess');
+    face(g, img.expressoes, women[5], t, [49.98, 53.79, 57.75, 59.99], line, 'princess');
     g.restore();
     fire(g, t, 106, 368, 1.47);
     light(g, t, 1555, 0, 1.15);
@@ -714,13 +894,30 @@ const palacio = (() => {
   }
   function warning(g, img, t, current, half) {
     const k = step(t, 60.93, 63.85);
-    g.drawImage(img.ancient, -62 * k, -16 * k, W + 78 * k, H + 32 * k);
-    g.fillStyle = '#24150755';
-    g.fillRect(0, 0, W, H);
-    const size = 1832 + k * 95;
-    foreground(g, img.elenco, 0, C - 0.27 * half, 44 + size, size, t, current, 'elder');
-    light(g, t, 1230, 0, 1);
-    air(g, t, 3, 30);
+    const nod = between(t, 61.52, 62.38, 62.54, 63.68);
+    const zoom = 1.008 + 0.043 * k;
+    g.save();
+    g.translate(764 + Math.min(76, (C - half) * 0.28) - k * 5, 313 + 2.1 * k);
+    g.scale(zoom, zoom);
+    g.translate(-764, -313);
+    g.drawImage(img.conselheira, 0, 0);
+    // O apoio da mão fica parado quando ela baixa a cabeça em "anos".
+    g.save();
+    g.translate(772, 617);
+    g.rotate(0.006 * nod - 0.002 * sin(t * 1.62));
+    g.translate(-772, -617 + 2.25 * nod - 0.9 * sin(t * 2.02));
+    g.clip(
+      new Path2D(
+        'M295 -20H962L972 179L999 362L1027 395L895 458L885 553L874 650L831 699L657 657L442 548L288 543L398 408L332 278Z',
+      ),
+    );
+    g.drawImage(img.conselheira, 280, 0, 754, 708, 280, 0, 754, 708);
+    face(g, img.expressoes, councillor, t, [61.12], current, 'elder');
+    g.restore();
+    glow(g, 1608, 567, 126 + 14 * sin(t * 9), '#ff8f2845');
+    light(g, t, 1510, 0, 0.87);
+    air(g, t, 3, 42);
+    g.restore();
   }
   function lastShot(g, img, t, current) {
     const k = step(t, 63.4, 75);
@@ -743,9 +940,9 @@ const palacio = (() => {
       ),
     );
     g.drawImage(img.resposta, 550, 0, 610, 652, 550, 0, 610, 652);
-    face(g, women[2], t, [64.94, 68.27, 70.91, 75.54], current, 'princess', true);
+    face(g, img.expressoes, women[2], t, [64.94, 68.27, 70.91, 75.54], current, 'princess');
     g.restore();
-    face(g, women[3], t, [66.48, 71.52, 74.08], current, 'sister');
+    face(g, img.expressoes, women[3], t, [66.48, 71.52, 74.08], current, 'sister');
     light(g, t, 1445, 0, 0.79);
     air(g, t, 7, 55);
     g.restore();
@@ -788,7 +985,7 @@ const palacio = (() => {
     g.fillRect(0, 0, w, h);
     // A arte conserva a proporção nas telas verticais e ultralargas.
     if (h - dh > 2 || w - dw > 2) {
-      const bg = img.fundos[stage === 'aviso' || (stage === 'sala' && t < 17.09) ? 'entrada' : stage];
+      const bg = img.fundos[stage === 'sala' && t < 17.09 ? 'entrada' : stage];
       g.globalAlpha = ratio > 1 ? 0.17 : 0.36;
       const k = max(w / bg.width, h / bg.height);
       g.drawImage(bg, (w - bg.width * k) / 2, (h - bg.height * k) / 2, bg.width * k, bg.height * k);
@@ -806,7 +1003,7 @@ const palacio = (() => {
       g.drawImage(img.exterior, 0, 0, W, H);
       g.fillStyle = '#0f18076b';
       g.fillRect(0, 0, W, H);
-      invitation(g, img.convite, t, current, archer);
+      invitation(g, img, t, current, archer);
     } else if (stage === 'entrada') gallery(g, img, t, current, archer, sw / 2);
     else if (stage === 'sala') hall(g, img, t, current, sw / 2);
     else if (stage === 'lira') recognition(g, img, t, current, sw / 2);
@@ -890,9 +1087,7 @@ const palacio = (() => {
       img.fundos = {};
       for (const k of ['exterior', 'entrada', 'sala', 'audiencia', 'resposta', 'lira'])
         img.fundos[k] = soft(img[k], 9);
-      const left = buffer(540, 304);
-      left.drawImage(img.sala, 86, 272, 540, 304, 0, 0, 540, 304);
-      img.ancient = soft(left.canvas, 1.15);
+      img.fundos.aviso = soft(img.conselheira, 9);
       img.desfoque = soft(img.audiencia, 3.6);
       return img;
     }
