@@ -1,6 +1,6 @@
 # Maré do Exílio
 
-**Demonstração • Praia do Sul, Mata das Vigias e Vila do Vale**
+**Demonstração • Praia do Sul, Mata das Vigias, Vila do Vale e O Salão do Sol**
 
 Deixaram você numa ilha deserta. A ordem de exílio dizia isso com todas as letras. Então quem deixou marcas de balde na pedra da cachoeira?
 
@@ -26,7 +26,7 @@ O link de teste com `?cenario=2` começa na mata e usa um salvamento separado. O
 
 Ao despertar na tenda central, o exilado ajusta os óculos e afasta a lona. Você retoma o controle assim que ele termina de sair. Se já concluiu o resgate em uma versão anterior, abra o diário e escolha **Seguir para a vila**.
 
-Passe entre as tendas e siga as marcas no chão. A trilha do norte sobe até o palácio escavado no morro. A leste, a paliçada protege a entrada do vale. É possível chegar aos dois acessos e examinar as portas. Ambos permanecem fechados nesta versão. Pelas frestas das estacas dá para ver a trilha do outro lado.
+Passe entre as tendas e siga as marcas no chão. A trilha do norte sobe até o palácio escavado no morro. A leste, a paliçada protege a entrada do vale. O portão da vila permanece trancado. Uma das guardas pode abrir caminho até o palácio. Pelas frestas das estacas dá para ver a trilha do outro lado.
 
 **Lia**, a colhedora que buscou ajuda no vale, está limpando mangas no primeiro degrau do palácio. **Ayla** faz a vigia com o arco mais acima. A guarda de lança fica em frente ao portão e **Mira**, a curandeira, trabalha na tenda central. O diário permite caminhar até cada uma das elfas do mapa atual.
 
@@ -50,6 +50,18 @@ Escolha um nome de até 18 caracteres e distribua quatro pontos. Os seis atribut
 [Começar pelo despertar](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=tenda) · [Entrar na tenda de cura](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=interior) · [Continuar o teste da vila](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3)
 
 Os três atalhos usam o mesmo salvamento de teste, separado da campanha. No menu de pausa, **Rever a saída da tenda** mantém a ficha e **Recomeçar teste da vila** permite testar outra distribuição de pontos depois de confirmar. Para pular a cena, toque em **Pular** ou pressione **Espaço**.
+
+## O Salão do Sol
+
+[Assistir com a arqueira](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=palacio&escolta=arco) · [Assistir com a guarda do portão](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=palacio&escolta=lanca)
+
+Na primeira conversa com qualquer uma das duas guardas, ela assume a escolta. Para encontrá-la, abra o diário e escolha a arqueira na escadaria do palácio ou a guarda no portão. Também é possível tocar na personagem ou se aproximar e pressionar **E**.
+
+A cena em primeira pessoa dura 1 min 18 s. A audiência inteira avança automaticamente. Toque na tela para revelar os controles de som, pausa e salto. Pelo teclado, pressione **M** para alternar o som e **Espaço** para pausar ou continuar. A conversa leva em conta o nome escolhido, a ordem de exílio e o que você já contou à curandeira.
+
+Ao terminar, escolha **Voltar à vila** para retomar o controle na escadaria. As duas guardas voltam a conversar normalmente. A opção **Rever a audiência no palácio** fica disponível no diário e na pausa. Se uma partida for interrompida durante a escolta, a cena recomeça com a mesma guarda ao abrir a vila.
+
+Os dois links de prévia permitem conferir as variações sem avançar a campanha ou alterar a escolta da partida. Escolha **Assistir com som** para ouvir a trilha e os efeitos. As falas aparecem em português, sem dublagem.
 
 ## Controles
 
@@ -94,6 +106,7 @@ Após extrair o ZIP, abra `index.html` com a pasta `assets` ao lado. Também é 
 - `despertar.js` contém as falas em `lines` e anima a visão do exilado, as folhas, as mechas, os olhares e a articulação das bocas sobre [a arte do vale](assets/mata/colheita.webp). Os recortes das duas figuras ficam em memória durante a cena. O ambiente sonoro fica em [vale.mp3](assets/mata/vale.mp3).
 - `vila.js` define o mapa de 2.496 × 2.496 unidades. O desenho dos caminhos também controla a distribuição de plantas e pedras. A curva da paliçada define o limite para a caminhada. O morro, as estacas, as tendas e os suportes de armas são peças independentes em [assets/vila](assets/vila).
 - `amanhecer.js` anima os olhos, as mãos, a armação dos óculos e a lona. A prancha `olhar.webp` contém os 80 quadros da abertura dos olhos, da piscada e da mudança de foco. A caminhada final usa a mesma folha de movimento da exploração.
+- `palacio.js` controla a câmera, a animação, as falas e a trilha da audiência. As ilustrações e o áudio em [assets/palacio](assets/palacio) só são solicitados ao iniciar a cena.
 - `tenda.js` define a tenda de cura, a área em que é possível andar, as interações e a luz da lamparina. As posições das elfas estão em `vila.js` e `tenda.js`. As folhas de movimento usam 24 quadros por ciclo. Lia tem uma pose adicional para a conversa.
 - `conversas.js` reúne falas, condições e memória dos encontros. `personagem.js` define os atributos, a distribuição de pontos e a validação da ficha ao carregar uma partida.
 - `vento.js` controla o ritmo e a flexibilidade das plantas em `profiles`. Para substituir um dos três modelos de coqueiro, ajuste também os contornos e os eixos das folhas em `palmas` e `troncos`. As coordenadas estão em pixels da imagem original.

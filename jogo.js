@@ -46,6 +46,7 @@
   const previewForest = params.get('cenario') === '2';
   const previewCave = previewForest && params.get('inicio') === 'gruta';
   const previewVillage = params.get('cenario') === '3';
+  const previewPalace = previewVillage && params.get('inicio') === 'palacio';
   const fromTent = previewVillage && params.get('inicio') === 'tenda';
   const fromRoom = previewVillage && params.get('inicio') === 'interior';
   const storageKey = previewVillage
@@ -73,6 +74,8 @@
       talk: [],
       examined: [],
       visitedRoom: false,
+      escort: null,
+      audience: false,
     });
   let map = praia,
     state = initial(),
@@ -90,6 +93,7 @@
     showUntil = 0,
     sceneTime = 0;
   const inVillage = () => map === vila || map === enfermaria;
+  let court = null;
   let talkingTo = null,
     charDraft = null,
     returnToTalk = null;
@@ -156,12 +160,8 @@
   }
   function goal() {
     if (map === enfermaria)
-      return [
-        conversas.saw(state, 'cura', 'hello') ? 'Examine a tenda' : 'Fale com a curandeira',
-        '',
-        null,
-      ];
-    if (map === vila) return ['Explore a vila', '', null];
+      return [conversas.saw(state, 'cura', 'hello') ? 'Examine a tenda' : 'Fale com a curandeira', '', null];
+    if (map === vila) return [state.audience ? 'Explore a vila' : 'Fale com uma das guardas', '', null];
     if (map === mata) {
       if (state.rescued) return ['Vá à vila pelo diário', '', null];
       if (!state.crossed) {
@@ -276,8 +276,7 @@
       buildRoutes();
     }
     if (!inVillage() && !showingMovie) valley?.pause();
-    state.area =
-      map === enfermaria ? 'tenda' : map === vila ? 'vila' : map === mata ? 'mata' : 'praia-sul';
+    state.area = map === enfermaria ? 'tenda' : map === vila ? 'vila' : map === mata ? 'mata' : 'praia-sul';
     steps.length = 0;
     near = null;
     $('act').hidden = $('marker').hidden = $('notice').hidden = true;
@@ -392,6 +391,8 @@
         Object.assign(state, { x: s.x, y: s.y, d: s.d });
       }
     } catch {}
+    if (!isGuard(state.escort)) state.escort = null;
+    state.audience = !!state.escort && state.audience === true;
     if (!personagem.valid(state.player)) state.player = null;
     for (const key of ['talk', 'examined'])
       state[key] = Array.isArray(state[key]) ? state[key].filter((v) => typeof v === 'string') : [];
@@ -498,7 +499,11 @@
         wave.start();
       } catch {}
     }
-    if (enabled) {
+    if (court) {
+      music.pause();
+      valley?.pause();
+      court.sound(enabled);
+    } else if (enabled) {
       context?.resume().catch(() => {});
       music.play().catch(() => {});
       if (showingMovie || inVillage()) {
@@ -539,11 +544,7 @@
   }
   function roomy(x, y) {
     return (
-      walkable(x, y) &&
-      walkable(x + 5, y) &&
-      walkable(x - 5, y) &&
-      walkable(x, y + 5) &&
-      walkable(x, y - 5)
+      walkable(x, y) && walkable(x + 5, y) && walkable(x - 5, y) && walkable(x, y + 5) && walkable(x, y - 5)
     );
   }
   function clearPath(a, b) {
@@ -605,8 +606,7 @@
     while (read < write) {
       const id = queue[read++],
         mask = links[id];
-      const d =
-        ((id % columns) * routeCell - dest.x) ** 2 + (floor(id / columns) * routeCell - dest.y) ** 2;
+      const d = ((id % columns) * routeCell - dest.x) ** 2 + (floor(id / columns) * routeCell - dest.y) ** 2;
       if (d < delta) {
         best = id;
         delta = d;
@@ -1005,8 +1005,74 @@
     follow(dt);
     if (distance >= 130) leaveTent();
   }
+  function isGuard(id) {
+    return id === 'guarda' || id === 'arqueira';
+  }
+  // A escolta fica registrada na entrada. O diário só muda quando termina a audiência.
+  function finishCourt() {
+    state.audience = true;
+    Object.assign(hero, { x: 909, y: 1050, d: 0 });
+    save();
+  }
+  function leaveCourt() {
+    court.dispose();
+    court = null;
+    $('game').classList.remove('court');
+    transition('play');
+    updateHUD();
+    resize();
+    oldTime = 0;
+    if (enabled) audioSwitch(true);
+    save();
+  }
+  async function enterCourt(id, replay = false) {
+    if (court || !isGuard(id)) return;
+    panel.close();
+    talkingTo = null;
+    near = null;
+    $('notice').hidden = $('act').hidden = true;
+    transition('loading');
+    const info = $('loading').querySelector('small');
+    info.textContent = 'Abrindo o palácio…';
+    $('loading').hidden = false;
+    const sequence = palacio.create(
+      id,
+      state,
+      images,
+      replay ? () => {} : finishCourt,
+      leaveCourt,
+      replay,
+      () => audioSwitch(!enabled),
+    );
+    try {
+      await sequence.prepare();
+    } catch {
+      sequence.dispose();
+      transition('play');
+      notice('Não foi possível carregar o palácio. Tente de novo.');
+      return;
+    } finally {
+      info.textContent = 'Preparando a ilha…';
+      $('loading').hidden = true;
+    }
+    court = sequence;
+    transition('court');
+    if (!replay) {
+      state.escort = id;
+      save();
+    }
+    $('game').classList.add('court');
+    document.title = 'Maré do Exílio • O Salão do Sol';
+    oldTime = 0;
+    music.pause();
+    valley?.pause();
+    court.start(enabled);
+    resize();
+  }
   function villageOptions() {
     if (!state.rescued) return;
+    if (inVillage() && state.audience)
+      btn('Rever a audiência no palácio', () => enterCourt(state.escort, true));
     btn(inVillage() ? 'Rever a saída da tenda' : 'Seguir para a vila', enterVillage);
     if (inVillage() && !previewVillage)
       btn('Explorar a mata antes da queda', () => {
@@ -1068,6 +1134,13 @@
     if (dist(o, hero) > 8) hero.d = direction(o.x - hero.x, o.y - hero.y);
     if (inVillage()) {
       if (o.id === 'entrada' || o.id === 'voltar') return passDoor();
+      if (map === vila && isGuard(o.id) && !state.audience) return enterCourt(state.escort || o.id);
+      if (o.id === 'palacio')
+        return notice(
+          state.audience
+            ? 'A audiência terminou. A porta se fechou.'
+            : 'Uma das guardas pode me levar até a princesa.',
+        );
       if (o.name) {
         talkingTo = o;
         conversas.start(o, state, {
@@ -1322,6 +1395,15 @@
                       : 'Me jogaram na água perto da praia. Quando consegui ficar de pé, o barco já ia longe. Preciso de três feixes de lenha seca e da pederneira que deixei na bolsa.',
       );
       if (inVillage()) {
+        if (state.audience) {
+          words(
+            'A pena da praia tem três voltas de fio vermelho. Lira reconheceu o nó. A vigia que o levava desapareceu há três anos.',
+          );
+        } else if (map === vila) {
+          words(
+            'A princesa quer me ver. Posso seguir com a guarda do portão ou com a arqueira na escadaria.',
+          );
+        }
         if (map === vila && state.visitedRoom && !conversas.saw(state, 'cura', 'who'))
           words('A curandeira trabalha perto da bancada, na tenda do meio.');
         if (!state.player)
@@ -1383,14 +1465,35 @@
         btn('Voltar ao jogo', resume, 'primary');
       } else {
         if (inVillage())
-          words(
-            'Fale com uma das elfas e se apresente para escolher seu nome e distribuir quatro pontos.',
-          );
+          words('Fale com uma das elfas e se apresente para escolher seu nome e distribuir quatro pontos.');
         animations();
       }
     } else if (view === 'poses') {
       top('Movimentos', state.player?.name);
       animations();
+    } else if (view === 'palacePreview') {
+      const lead =
+        params.get('escolta') === 'lanca'
+          ? 'guarda'
+          : params.get('escolta') === 'arco'
+            ? 'arqueira'
+            : state.escort || 'arqueira';
+      top('O Salão do Sol', 'Dia 4 · Vila do Vale');
+      words(
+        lead === 'guarda'
+          ? 'A guarda do portão vai levar você à presença da princesa.'
+          : 'A arqueira aguarda na escadaria. A princesa pediu para vê-lo.',
+      );
+      btn(
+        'Assistir com som',
+        () => {
+          audioSwitch(true);
+          enterCourt(lead, true);
+        },
+        'primary',
+      );
+      btn('Assistir sem som', () => enterCourt(lead, true));
+      btn('Voltar à partida', resume, 'plain');
     } else if (view === 'cavePreview') {
       top('A gruta', 'Dia 3 · Mata das Vigias');
       words('A pedra está gasta. Alguém passa por aqui. Pelo menos lá dentro eu vou dormir no seco.');
@@ -1459,8 +1562,7 @@
   panel.onclick = (e) => {
     if (e.target === panel) {
       const p = panel.getBoundingClientRect();
-      if (e.clientX < p.left || e.clientX > p.right || e.clientY < p.top || e.clientY > p.bottom)
-        resume();
+      if (e.clientX < p.left || e.clientX > p.right || e.clientY < p.top || e.clientY > p.bottom) resume();
     }
   };
   const arrows = ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'];
@@ -1468,6 +1570,7 @@
     const k = e.code,
       action = ['Enter', 'Space', 'KeyE'].includes(k);
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (court) return court.key(e);
     if (mode === 'panel') {
       if ((tab === 'journal' && k === 'KeyJ') || (tab === 'preview' && k === 'KeyP')) resume();
       return;
@@ -1491,12 +1594,7 @@
       return;
     }
     if (mode !== 'play') return;
-    if (
-      e.target instanceof HTMLButtonElement &&
-      action &&
-      e.target.matches(':focus-visible') &&
-      k !== 'KeyE'
-    )
+    if (e.target instanceof HTMLButtonElement && action && e.target.matches(':focus-visible') && k !== 'KeyE')
       return;
     if (arrows.includes(k) || k.startsWith('Shift')) {
       e.preventDefault();
@@ -1530,6 +1628,7 @@
   document.addEventListener('visibilitychange', () => {
     oldTime = 0;
     if (document.hidden) {
+      if (court) court.sound(enabled);
       music.pause();
       valley?.pause();
       context?.suspend();
@@ -1570,10 +1669,7 @@
     let obj = active().find((o) =>
       inVillage()
         ? map.hit(o, x, y)
-        : (o.lift &&
-            abs(x - o.x) < (o === sites.gruta ? 94 : 46) &&
-            y > o.y - o.lift - 20 &&
-            y < o.y + 16) ||
+        : (o.lift && abs(x - o.x) < (o === sites.gruta ? 94 : 46) && y > o.y - o.lift - 20 && y < o.y + 16) ||
           hypot(x - o.x, y - o.y + (o.w ? o.w * 0.34 : 10)) < (o.radius || Math.max(52, o.w * 0.57)) ||
           (o === trail && abs(x - o.x) < 92 && y < 457),
     );
@@ -1613,6 +1709,7 @@
     effect(100 + 25 * Math.random(), 0.09, 0.042);
   }
   function tick(dt) {
+    if (court) return court.tick(dt);
     if (mode === 'tent' || mode === 'exit') return tentTick(dt);
     if (mode === 'film') {
       if (document.hidden) return;
@@ -1620,8 +1717,7 @@
       elapsed += dt;
       if (enabled) {
         const { wake, blackout } = desfiladeiro;
-        music.volume =
-          0.055 * (clamp((blackout - elapsed) / 1.4, 0, 1) + clamp((elapsed - wake) / 3, 0, 1));
+        music.volume = 0.055 * (clamp((blackout - elapsed) / 1.4, 0, 1) + clamp((elapsed - wake) / 3, 0, 1));
         if (elapsed >= wake && elapsed - dt < wake + 1.5) forestAmbience();
       }
       if (elapsed >= desfiladeiro.duration) awaken();
@@ -1650,8 +1746,7 @@
       const coast = map !== praia ? 0 : clamp((hero.y - 440) / 1890, 0, 1);
       surf.gain.value = inVillage()
         ? 0
-        : (0.008 + coast * coast * 0.055) *
-          (0.77 - 0.24 * sin(clock * 1.03) + 0.14 * sin(clock * 0.59) ** 2);
+        : (0.008 + coast * coast * 0.055) * (0.77 - 0.24 * sin(clock * 1.03) + 0.14 * sin(clock * 0.59) ** 2);
       music.volume = map === enfermaria ? 0.105 : 0.16 - 0.12 * coast;
     }
     if (showUntil && clock > showUntil) {
@@ -1808,6 +1903,13 @@
     cam.y = clamp(cam.y + (ty - cam.y) * k, 0, map.height - cam.h);
   }
   function resize() {
+    if (court) {
+      const fit = min(1700 / innerWidth, 1570 / innerHeight, max(1, devicePixelRatio || 1));
+      screen.width = round(innerWidth * fit);
+      screen.height = round(innerHeight * fit);
+      court.draw(ctx, true);
+      return;
+    }
     const ratio = innerWidth / innerHeight;
     const h =
       map === enfermaria
@@ -2065,6 +2167,7 @@
     return scenery;
   }
   function draw() {
+    if (court) return court.draw(ctx);
     if (mode === 'tent') {
       amanhecer.draw(ctx, images, elapsed);
       return;
@@ -2105,8 +2208,7 @@
     }
     if (inVillage()) {
       if (mode === 'play')
-        for (const o of interactions)
-          if (o.name || o.id === 'entrada' || map === enfermaria) hint(o, false);
+        for (const o of interactions) if (o.name || o.id === 'entrada' || map === enfermaria) hint(o, false);
     } else for (const o of interactions) hint(o, o === focus);
     if (mode === 'exit' && elapsed < 0.52) {
       ctx.fillStyle = 'rgba(255,239,203,' + (1 - elapsed / 0.52) ** 2 + ')';
@@ -2119,11 +2221,12 @@
     // Apenas a exploração precisa de passos curtos para calcular colisões.
     // A câmera, as poses e o áudio da cena usam o tempo real entre quadros.
     const delta = oldTime ? max(0, (time - oldTime) / 1000) : 0;
-    const dt = showingMovie || mode === 'tent' || mode === 'exit' ? delta : min(0.055, delta);
+    const dt = court || showingMovie || mode === 'tent' || mode === 'exit' ? delta : min(0.055, delta);
     oldTime = time;
     uiTime += dt;
     tick(dt);
-    if (mode === 'story' && showingMovie) {
+    if (court) draw();
+    else if (mode === 'story' && showingMovie) {
       if (time - lastStoryFrame >= 32 && !document.hidden) {
         draw();
         lastStoryFrame = time;
@@ -2150,9 +2253,7 @@
     }
     requestAnimationFrame(loop);
   }
-  const beachFiles = previewVillage
-    ? [...vila.praiaSprites, ...cenarioPraia.itens]
-    : cenarioPraia.arquivos;
+  const beachFiles = previewVillage ? [...vila.praiaSprites, ...cenarioPraia.itens] : cenarioPraia.arquivos;
   Promise.all([
     ...beachFiles.map((name) => load(name, 'praia/' + name + '.png')),
     ...acts.map((name, i) => load(i, name.toLowerCase() + '.png')),
@@ -2171,6 +2272,8 @@
         $('loading').hidden = true;
       }
       draw();
+      if (previewPalace) show('palacePreview');
+      else if (map === vila && state.escort && !state.audience && !fromTent) enterCourt(state.escort);
       if (previewCave && params.get('cena') === '1') {
         loadMovie();
         show('cavePreview');

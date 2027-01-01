@@ -4,8 +4,7 @@ const conversas = (() => {
     lia: {
       name: 'Lia',
       hello: 'Já de pé? A curandeira jurou que você ia dormir até amanhã.',
-      again:
-        'Guardei a manga mais bonita pra você. Vai querer metade ou vai querer a minha metade também?',
+      again: 'Guardei a manga mais bonita pra você. Vai querer metade ou vai querer a minha metade também?',
       who: [
         'Sou a Lia. Eu e a Nara colhemos fruta no vale. O que tá maduro vai pra cozinha. O resto a gente seca pro tempo de chuva.',
         'Essa aqui eu guardei pra você. A casca amassou um pouco na correria.',
@@ -75,7 +74,8 @@ const conversas = (() => {
     },
     arqueira: {
       name: 'Ayla',
-      hello: 'Devagar na escada. A Lia já me fez prometer que, se você cair outra vez, eu é que vou te carregar.',
+      hello:
+        'Devagar na escada. A Lia já me fez prometer que, se você cair outra vez, eu é que vou te carregar.',
       again: 'O sol já bateu nos degraus. Cuidado que essa pedra esquenta rápido.',
       who: [
         'Ayla. Sou da guarda do palácio. Daqui eu vejo a entrada da vila e a copa das árvores atrás da cerca.',
@@ -239,11 +239,16 @@ const conversas = (() => {
       );
       topic('where', 'Onde estou? Isso é uma vila?', v.where);
       topic('out', 'Como faço pra sair daqui?', v.out);
-      topic('story', v.topic, v.story);
+      if (id === 'arqueira' && s.audience) {
+        topic('story', 'Posso voltar a ver a princesa?', [
+          'Quando soar o sino, eu te levo de novo. A porta pesa tanto que são precisas quatro de nós pra puxar a corrente.',
+          ['Exilado', 'E eu achando que ela se abria sozinha.'],
+          'Vou contar isso às quatro. Elas vão adorar.',
+        ]);
+      } else topic('story', v.topic, v.story);
       if (!has('intro')) list.push({ id: 'intro', label: 'Me apresentar', run: () => ask([]) });
       else {
-        if (s.player.stats[v.skill] >= 2 && !has('special'))
-          topic('special', v.special, v.reply, v.skill);
+        if (s.player.stats[v.skill] >= 2 && !has('special')) topic('special', v.special, v.reply, v.skill);
         const clue = clues[id];
         if (clue && s.player.stats[clue.skill] >= 2 && !has('clue'))
           topic('clue', clue.label, clue.lines, clue.skill);

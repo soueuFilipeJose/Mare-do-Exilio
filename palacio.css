@@ -1,0 +1,170 @@
+/* A faixa das legendas fica livre de comandos. O controle some durante a projeção. */
+#game.court .shade {
+  background: radial-gradient(ellipse at 50% 43%, transparent 48%, #100b0745 94%, #0707087a);
+}
+#game.court #world {
+  cursor: default;
+}
+#audience {
+  position: absolute;
+  inset: 0;
+  color: #fff6de;
+  touch-action: manipulation;
+}
+#cinemaControls {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right));
+  top: max(12px, env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transition: opacity 0.33s;
+}
+.quiet #cinemaControls:not(:focus-within),
+.quiet #cinemaControls:not(:has(:focus-visible)) {
+  pointer-events: none;
+  opacity: 0;
+}
+#cinemaControls button,
+#cinemaEnd button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #fff1cd;
+  min-width: 42px;
+  min-height: 42px;
+  background: #0c191ad9;
+  border: 1px solid #f7cf876b;
+  box-shadow:
+    0 1px 8px #170b0059,
+    inset 0 0 0 2px #15151266;
+  border-radius: 4px;
+  font-size: 16px;
+}
+#cinemaControls svg {
+  width: 18px;
+  height: 18px;
+}
+#skipCinema {
+  padding: 0 15px;
+}
+#subtitle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: clamp(25px, 5.8vh, 70px) max(12px, env(safe-area-inset-right))
+    max(3.35vh, env(safe-area-inset-bottom));
+  background: linear-gradient(#0c0c0b00, #0b100fe0 57%, #090e0ef7);
+  text-align: center;
+  pointer-events: none;
+}
+#role {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+  margin-bottom: 0.32em;
+  font:
+    600 clamp(16px, 2.45vh, 26px)/1.1 Cinzel,
+    serif;
+  color: #ffda87;
+  text-shadow:
+    0 2px 5px #000,
+    0 1px 2px #110900;
+  letter-spacing: 0.075em;
+}
+#role:before,
+#role:after {
+  content: '';
+  width: clamp(35px, 6vw, 100px);
+  height: 7px;
+  background: linear-gradient(90deg, transparent, #f2c778);
+  clip-path: polygon(0 40%, 88% 40%, 94% 0, 100% 50%, 94% 100%, 88% 60%, 0 60%);
+}
+#role:after {
+  transform: scaleX(-1);
+}
+#subtitle[data-id='exile'] #role {
+  color: #f4e8cf;
+}
+#subtitle:is([data-id='mage'], [data-id='sister']) #role {
+  color: #bde7ce;
+}
+#words {
+  display: block;
+  width: min(96%, 38em);
+  font-size: clamp(20px, min(2.34vw, 3.9vh), 35px);
+  line-height: 1.22;
+  text-wrap: balance;
+  text-shadow:
+    0 2px 4px black,
+    0 1px 2px black;
+}
+#cinemaEnd {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: linear-gradient(transparent, #0b100fc7 80%);
+  padding: 64px 10px max(4vh, env(safe-area-inset-bottom));
+  animation: uncoverEnd 0.7s ease-out both;
+}
+#cinemaEnd button {
+  padding: 9px 22px;
+  min-width: 112px;
+  font-size: 18px;
+}
+#cinemaEnd #returnVillage {
+  color: #261b10;
+  background: #f6d598;
+}
+@keyframes uncoverEnd {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (max-aspect-ratio: 9/10) {
+  #subtitle {
+    bottom: 0;
+    padding: 2vh 4vw max(8vh, env(safe-area-inset-bottom));
+    min-height: 24%;
+    justify-content: center;
+  }
+  #role {
+    font-size: clamp(15px, 4.9vw, 24px);
+    margin-bottom: 10px;
+  }
+  #words {
+    font-size: clamp(19px, 5.42vw, 30px);
+    width: 100%;
+  }
+}
+@media (max-height: 525px) {
+  #subtitle {
+    padding: 23px 12px max(10px, env(safe-area-inset-bottom));
+  }
+  #role {
+    font-size: clamp(13px, 4vh, 17px);
+    margin-bottom: 3px;
+  }
+  #words {
+    font-size: clamp(16px, 4.9vh, 22px);
+    width: min(95%, 40em);
+  }
+  #cinemaControls {
+    top: max(6px, env(safe-area-inset-top));
+  }
+}

@@ -11,6 +11,7 @@
     <link rel="icon" href="assets/rosto.png?v=gruta1" />
     <link rel="stylesheet" href="estilo.css?v=vale4" />
     <link rel="stylesheet" href="conversa.css?v=vale4" />
+    <link rel="stylesheet" href="palacio.css?v=sol1" />
   </head>
   <body>
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
@@ -26,6 +27,7 @@
         <symbol id="mute" viewBox="0 0 24 24">
           <path d="M3 9h4l5-4v14l-5-4H3ZM16 10l5 5m0-5-5 5" />
         </symbol>
+        <symbol id="play" viewBox="0 0 24 24"><path d="M7 4v16l13-8Z" fill="currentColor" /></symbol>
         <symbol id="pause" viewBox="0 0 24 24"><path d="M8.5 5v14m7-14v14" stroke-width="3.6" /></symbol>
         <symbol id="sun" viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="5" fill="currentColor" />
@@ -85,8 +87,29 @@
           <kbd>E</kbd><svg><use href="#star" /></svg><span></span>
         </button>
       </div>
+      <section id="audience" aria-label="Audiência no palácio" hidden>
+        <div id="cinemaControls">
+          <button id="cinemaAudio" aria-label="Ativar som">
+            <svg><use href="#mute" /></svg>
+          </button>
+          <button id="stopCinema" aria-label="Pausar cena">
+            <svg><use href="#pause" /></svg>
+          </button>
+          <button id="skipCinema">Pular</button>
+        </div>
+        <div id="subtitle" aria-live="polite" aria-atomic="true" hidden>
+          <strong id="role"></strong>
+          <span id="words"></span>
+        </div>
+        <div id="cinemaEnd" hidden>
+          <button id="againCinema">Rever cena</button>
+          <button id="returnVillage">Voltar à vila</button>
+        </div>
+      </section>
       <div id="passage" hidden></div>
-      <button id="skipTent" hidden aria-label="Pular cena da tenda">Pular <span aria-hidden="true">❯</span></button>
+      <button id="skipTent" hidden aria-label="Pular cena da tenda">
+        Pular <span aria-hidden="true">❯</span>
+      </button>
       <div id="veil" hidden><span>Dia 3</span><strong>Um canto na mata</strong></div>
       <div id="loading">Maré do Exílio<small>Preparando a ilha…</small></div>
       <dialog id="panel" aria-labelledby="heading">
@@ -103,9 +126,7 @@
       <div id="story" aria-live="polite" hidden>
         <button id="line">
           <img id="face" src="assets/rosto.png?v=gruta1" alt="" />
-          <span
-            ><strong id="speakerName"></strong><span id="phrase"></span><small id="next"></small
-          ></span>
+          <span><strong id="speakerName"></strong><span id="phrase"></span><small id="next"></small></span>
         </button>
         <div id="choices" role="group" aria-label="Respostas" hidden></div>
       </div>
@@ -121,7 +142,8 @@
     <script src="amanhecer.js?v=encontro1"></script>
     <script src="tenda.js?v=vale4"></script>
     <script src="personagem.js?v=vale4"></script>
-    <script src="conversas.js?v=vale4"></script>
-    <script src="jogo.js?v=vale4"></script>
+    <script src="conversas.js?v=sol1"></script>
+    <script src="palacio.js?v=sol1"></script>
+    <script src="jogo.js?v=sol1"></script>
   </body>
 </html>

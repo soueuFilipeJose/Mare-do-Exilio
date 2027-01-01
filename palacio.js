@@ -1,0 +1,1077 @@
+// Audiência em primeira pessoa. A duração inclui os silêncios da entrada e a última nota.
+// Os planos têm 1672 × 941. O elenco usa suas próprias coordenadas, inclusive as pálpebras.
+const palacio = (() => {
+  const { sin, cos, PI, min, max, abs, floor } = Math;
+  const W = 1672,
+    H = 941,
+    C = W / 2,
+    duration = 78;
+  const clamp = (x) => min(1, max(0, x));
+  const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
+  const step = (t, a, b) => smooth((t - a) / (b - a));
+  const between = (t, a, b, c, d) => step(t, a, b) * (1 - step(t, c, d));
+  const $ = (id) => document.getElementById(id);
+  const directory = 'assets/palacio/';
+  const files = ['entrada', 'convite', 'portas', 'sala', 'elenco', 'audiencia', 'resposta', 'lira', 'pena'];
+  const turns = {
+    arq: 'Arqueira',
+    spear: 'Guarda',
+    elder: 'Conselheira',
+    mage: 'Feiticeira',
+    sister: 'Elfa de verde',
+    princess: 'Princesa',
+    exile: 'Exilado',
+  };
+  function script(lead, s) {
+    const proper = s.player?.name;
+    const known = conversas.identity(
+      s,
+      vila.places.find((n) => n.id === lead),
+    );
+    const watch = lead === 'arqueira' ? 'arq' : 'spear';
+    const seats = { ...turns, [watch]: known, exile: proper || turns.exile };
+    const first =
+      watch === 'arq'
+        ? 'A princesa pediu que eu te levasse até ela. Cuidado com o último degrau.'
+        : 'O homem da gruta. A princesa quer te ouvir. Venha comigo.';
+    const history = conversas.saw(s, 'cura', 'special');
+    const lines = [
+      [0.55, 4.97, watch, first],
+      [6.13, 8.54, 'exile', 'Essas pedras… são túmulos?'],
+      [8.81, 13.52, watch, 'Aqui repousam as antigas rainhas. Daqui em diante, fale baixo.'],
+      [21.55, 25.76, 'elder', 'Pare sobre o sol de pedra, forasteiro. Mãos à vista.'],
+      [26.07, 28.72, 'mage', 'Alteza… o fio vermelho.'],
+      [
+        29.47,
+        34.84,
+        'princess',
+        (proper ? 'Pode baixar as mãos, ' + proper + '. ' : 'Pode baixar as mãos. ') +
+          'A Lia me contou da queda. Ainda dói?',
+      ],
+      [35.06, 38.05, 'exile', 'Só quando eu rio. Por enquanto, tudo bem.'],
+      [38.35, 42.03, 'princess', 'Vou tentar manter a seriedade. Posso ver a pena?'],
+      [42.91, 47.09, 'exile', 'Achei na praia. Havia pegadas ao lado dela, indo pra mata.'],
+      [47.45, 51.99, 'sister', 'Três voltas e a ponta por dentro… Irmã, fui eu que dei esse nó.'],
+      [52.27, 54.49, 'princess', 'Pra quem, Lira?'],
+      [54.89, 58.76, 'sister', 'Pra vigia da praia do sul. No dia em que ela sumiu.'],
+      [59.02, 60.98, 'exile', 'Há quanto tempo?'],
+      [61.56, 63.57, 'elder', 'Três anos.'],
+      [
+        64.05,
+        68.57,
+        'exile',
+        history
+          ? 'O canto da praia… A Mira disse que eu repetia a melodia, mesmo apagado.'
+          : s.note
+            ? 'Ouvi uma mulher cantar. Minha ordem de exílio dizia pra apagar o fogo se…'
+            : 'Mas as pegadas eram frescas. Eu até ouvi uma mulher cantando.',
+      ],
+      [
+        69.16,
+        75.62,
+        'princess',
+        s.note && !history
+          ? 'Se ouvisse alguém cantar? Quem mandou você pra cá sabia dela. Você apagou o fogo?'
+          : 'Tente se lembrar. Quando ela parou de cantar… chegou a chamar você pelo nome?',
+      ],
+    ];
+    return lines.map(([start, end, id, text]) => {
+      const voice = despertar.line(id, text, start);
+      return {
+        id,
+        start,
+        end,
+        name: id === 'sister' && start > 52 ? 'Lira' : seats[id],
+        text,
+        voice,
+        speed: min(1, (end - start - 0.18) / voice.duration),
+      };
+    });
+  }
+
+  function buffer(w, h) {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    return c.getContext('2d');
+  }
+  function soft(img, blur = 5) {
+    const p = buffer(384, 216);
+    p.filter = 'blur(' + blur + 'px)';
+    p.drawImage(img, -10, -6, 404, 228);
+    return p.canvas;
+  }
+  // A vista exterior é montada com a mesma pedra e madeira da vila.
+  function behindGuard(images, archer) {
+    const p = buffer(850, 478);
+    p.fillStyle = '#273a25';
+    p.fillRect(0, 0, 850, 478);
+    if (archer) p.drawImage(images.morro, -550, -640, 1950, 1297);
+    else {
+      p.drawImage(images.gameleira, -110, -212, 1030, 842);
+      p.drawImage(images.estacas, -188, 68, 602, 529);
+      p.drawImage(images.estacas, 472, 54, 625, 555);
+      p.drawImage(images.portao, 61, -13, 734, 556);
+    }
+    return soft(p.canvas, 2.1);
+  }
+  const actorParts = [
+    {
+      left: 56,
+      width: 342,
+      x: 239,
+      foot: 854,
+      eyes: [
+        [249, 112, 16, 0.04],
+        [277, 115, 12, 0.2],
+      ],
+      mouth: [263, 146, 22, 0.12],
+      skin: '#e89a6f',
+    },
+    {
+      left: 501,
+      width: 344,
+      x: 658,
+      foot: 854,
+      eyes: [
+        [617, 117, 16, -0.2],
+        [648, 107, 20, -0.32],
+      ],
+      mouth: [636, 140, 18, -0.29],
+      skin: '#f5b381',
+    },
+    {
+      left: 937,
+      width: 301,
+      x: 1088,
+      foot: 850,
+      eyes: [[1110, 125, 15, 0]],
+      mouth: [1119, 154, 14, 0],
+      skin: '#e7985b',
+    },
+    {
+      left: 1380,
+      width: 320,
+      x: 1535,
+      foot: 850,
+      eyes: [[1568, 126, 16, 0]],
+      mouth: [1581, 154, 15, 0],
+      skin: '#e5955d',
+    },
+  ];
+  const invite = [
+    {
+      eyes: [
+        [470, 255, 47, 0.07],
+        [548, 255, 46, -0.07],
+      ],
+      mouth: [510, 317, 42, 0],
+      skin: '#e4945c',
+    },
+    {
+      eyes: [
+        [1294, 256, 47, 0.08],
+        [1370, 256, 46, -0.1],
+      ],
+      mouth: [1334, 317, 48, 0],
+      skin: '#e4935b',
+    },
+  ];
+  const women = [
+    {
+      eyes: [
+        [813, 173, 29, 0.11],
+        [867, 171, 29, -0.12],
+      ],
+      mouth: [842, 210, 28, -0.01],
+      skin: '#faac83',
+    },
+    {
+      eyes: [
+        [357, 395, 25, 0.44],
+        [396, 406, 17, 0.32],
+      ],
+      mouth: [361, 430, 24, 0.53],
+      skin: '#f1a574',
+    },
+    {
+      eyes: [
+        [802, 214, 49, 0.14],
+        [884, 209, 49, -0.18],
+      ],
+      mouth: [850, 282, 34, 0],
+      skin: '#ed9268',
+    },
+    {
+      eyes: [
+        [105, 651, 46, 0.38],
+        [170, 678, 38, 0.26],
+      ],
+      mouth: [127, 731, 34, 0.3],
+      skin: '#ed976c',
+    },
+    {
+      eyes: [
+        [484, 452, 56, 0.23],
+        [574, 462, 50, 0.05],
+      ],
+      mouth: [523, 543, 43, 0.12],
+      skin: '#fbad83',
+    },
+    {
+      eyes: [
+        [992, 248, 37, 0.26],
+        [1077, 237, 56, -0.32],
+      ],
+      mouth: [1053, 313, 37, -0.06],
+      skin: '#f5a077',
+    },
+  ];
+  const pulse = (t, marks) => {
+    for (const at of marks)
+      if (t >= at && t < at + 0.245) return between(t, at, at + 0.072, at + 0.111, at + 0.245);
+    return 0;
+  };
+  function talking(line, id, time) {
+    if (line?.id !== id) return [0, 0];
+    let height = 0,
+      rounding = 0;
+    const age = (time - line.start) / line.speed;
+    for (const b of line.voice.beats) {
+      const a = age - b.at;
+      if (a < -0.063) break;
+      if (a > 0.17) continue;
+      const k = between(a, -0.063, 0.031, 0.049, 0.163);
+      height = max(height, k * b.height);
+      if (b.round) rounding = max(rounding, k);
+    }
+    return [height, rounding];
+  }
+  function shape(g, d, color) {
+    g.fillStyle = color;
+    g.fill(new Path2D(d));
+  }
+  function oval(g, x, y, w, h, color) {
+    g.fillStyle = color;
+    g.beginPath();
+    g.ellipse(x, y, w, h, 0, 0, PI * 2);
+    g.fill();
+  }
+  // O cílio desce sobre a íris e dobra junto ao canto externo. Os olhos têm
+  // tempos ligeiramente diferentes. A boca volta ao repouso nas pausas.
+  function blink(g, eye, amount, base, right) {
+    if (amount <= 0.015) return;
+    const [x, y, w, a] = eye;
+    g.save();
+    g.translate(x, y);
+    g.rotate(a);
+    g.scale(((right ? -1 : 1) * w) / 42, w / 42);
+    const low = -14 + 25 * amount;
+    const tone = g.createLinearGradient(0, -12, 0, 9);
+    tone.addColorStop(0, '#a24c31');
+    tone.addColorStop(0.4, base);
+    tone.addColorStop(1, base);
+    shape(g, 'M-27 -11 Q-7 -16 14 -9 L22 -1 L21 5 Q-1 ' + (low + 2) + ' -27 -2Z', tone);
+    shape(
+      g,
+      'M-29 -7 Q-24 -5 -19 ' +
+        0.26 * low +
+        ' Q0 ' +
+        (low * 1.28 - 6) +
+        ' 21 3 Q1 ' +
+        (low * 1.25 + 1) +
+        ' -18 ' +
+        (0.34 * low + 2) +
+        ' Q-24 0 -29 -7',
+      '#35151a',
+    );
+    g.restore();
+  }
+  function lips(g, mouth, amount, rounding, base, rest) {
+    if (!rest && amount < 0.038) return;
+    const [x, y, w, a] = mouth;
+    g.save();
+    g.translate(x, y);
+    g.rotate(a);
+    g.scale(w / 40, w / 40);
+    if (rest) {
+      const r = g.createRadialGradient(0, 1, 11, 0, 1, 25);
+      r.addColorStop(0, base);
+      r.addColorStop(0.49, base);
+      r.addColorStop(1, base + '00');
+      g.fillStyle = r;
+      g.fillRect(-24, -15, 48, 34);
+    }
+    const h = amount * (10 + 4 * rounding);
+    g.scale(1 - 0.24 * rounding, 1);
+    const gap =
+      'M-20 0 Q-10 ' +
+      (-1 - 0.75 * h) +
+      ' 0 ' +
+      -0.55 * h +
+      ' Q10 ' +
+      (-1 - 0.75 * h) +
+      ' 20 0 Q1 ' +
+      (2 + 1.82 * h) +
+      ' -20 0';
+    shape(
+      g,
+      'M-20 0 Q-6 ' +
+        (-7 - 0.58 * h) +
+        ' 0 ' +
+        (-5 - 0.48 * h) +
+        ' Q8 ' +
+        (-7 - 0.52 * h) +
+        ' 20 0 Q0 ' +
+        (16 + 1.51 * h) +
+        ' -20 0',
+      '#d26049',
+    );
+    shape(g, gap, '#501c21');
+    if (h > 2) {
+      g.save();
+      g.clip(new Path2D(gap));
+      if (h > 3.7) oval(g, 0, -h * 0.62, 15, 0.27 * h, '#ffe8ce');
+      oval(g, 1, h + 2, 14, h * 0.58, '#c95a57');
+      g.restore();
+    }
+    oval(g, 0, 3.8 + 0.84 * h, 4, 0.8, '#ffbd98');
+    g.restore();
+  }
+  function face(g, person, t, marks, line, id, rest = false) {
+    const closure = pulse(t, marks);
+    if (closure)
+      person.eyes.forEach((eye, i) => blink(g, eye, i ? pulse(t - 0.007, marks) : closure, person.skin, i));
+    const [mouth, roundness] = talking(line, id, t);
+    lips(g, person.mouth, mouth, roundness, person.skin, rest);
+  }
+  function glow(g, x, y, r, color) {
+    const m = g.createRadialGradient(x, y, 0, x, y, r);
+    m.addColorStop(0, color);
+    m.addColorStop(1, color.slice(0, 7) + '00');
+    g.fillStyle = m;
+    g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  function fire(g, t, x, y, size) {
+    g.save();
+    g.translate(x, y);
+    g.scale(size, size);
+    g.globalCompositeOperation = 'screen';
+    const b = t * 11 + x,
+      light = 0.52 + 0.17 * sin(b) + 0.11 * sin(1.47 * b);
+    g.globalAlpha = light;
+    glow(g, 0, -26, 157 + 20 * sin(b * 0.43), '#ff8f2f99');
+    for (let n = 0; n < 5; n++) {
+      g.save();
+      g.translate(9 * (n - 2), 0);
+      const h = (1 - 0.21 * abs(n - 2)) * (0.85 + 0.28 * sin(b + 2.2 * n) + 0.13 * sin(2.6 * b + n));
+      g.scale(0.9, h);
+      g.rotate(0.18 * sin(b * 0.8 + n));
+      shape(
+        g,
+        'M-11 0Q-16 -21 1 -40Q9 -48 2 -77C34 -44 2 -37 12 -23Q19 -11 9 0Z',
+        n % 2 ? '#ff9224af' : '#ffd660cb',
+      );
+      g.restore();
+    }
+    for (let i = 0; i < 9; i++) {
+      const age = (t * (0.53 + (i % 6) * 0.08) + i * 0.347) % 1;
+      g.globalAlpha = (1 - age) ** 0.65;
+      g.fillStyle = '#ffd478';
+      g.fillRect(sin(i + age * 9) * (13 + age * 22), -22 - age * 156, 2.5, 2 + 3 * abs(cos(i)));
+    }
+    g.restore();
+  }
+  function air(g, t, seed = 0, count = 68) {
+    g.save();
+    g.globalCompositeOperation = 'screen';
+    for (let n = 0; n < count; n++) {
+      const phase = n * 7.86 + seed + t * 0.57;
+      const x = (1987 * n + seed * 73 + 50 + 18 * sin(phase) + t * (2 + (n % 7))) % W;
+      const y = (n * 163 + 8912 - t * (4 + (n % 7))) % H;
+      const s = 0.84 + (n % 5) * 0.48;
+      g.globalAlpha = (0.4 + 0.36 * sin(phase + n)) * (0.38 + (0.55 * (n % 3)) / 2);
+      g.fillStyle = '#ffdda0';
+      g.fillRect(x, y, s, s);
+    }
+    g.restore();
+  }
+  function leaf(g, t, x, y, r) {
+    g.save();
+    g.translate(x + 52 * sin(t * 1.42), y + 8 * sin(t * 2.98));
+    g.rotate(0.7 * sin(t * 2.15) + 0.42);
+    g.scale(r, r * cos(2.4 * t));
+    shape(g, 'M-15 2Q-4 -12 16 -1Q8 12 -15 2', '#909342');
+    shape(g, 'M-15 2Q-4 -12 16 -1Q0 -2 -15 2', '#c8bb55');
+    g.restore();
+  }
+  function light(g, t, x, y, scale) {
+    g.save();
+    g.translate(x, y);
+    g.scale(scale, scale);
+    g.transform(1, 0, -0.54, 1, 0, 0);
+    g.globalCompositeOperation = 'screen';
+    for (let k = 0; k < 4; k++) {
+      const s = k * 68 + 8 * sin(t * 0.51 + k),
+        w = 34 + 29 * cos(k * 1.65);
+      const grad = g.createLinearGradient(s - w, 0, s + w, 0);
+      grad.addColorStop(0, '#ffecb500');
+      grad.addColorStop(0.55, '#ffecb525');
+      grad.addColorStop(1, '#ffecb500');
+      g.globalAlpha = 0.66 + 0.32 * sin(k + t * 1.4);
+      g.fillStyle = grad;
+      g.fillRect(s - w, 0, w * 2, 1060);
+    }
+    g.restore();
+  }
+  function foreground(g, img, i, x, y, height, t, current, voice) {
+    const a = actorParts[i],
+      s = height / 824;
+    g.save();
+    if (i < 2) {
+      oval(g, x - 8, y - 6, height * 0.238, height * 0.027, '#25160e44');
+      oval(g, x, y - 4, height * 0.157, height * 0.016, '#28120863');
+      g.save();
+      g.translate(x, y);
+      g.transform(s, 0, -0.05 * s, -0.28 * s, -a.x * s, -a.foot * (-0.28 * s));
+      g.globalAlpha = 0.105;
+      g.drawImage(img, a.left, 0, a.width, 865, a.left, 0, a.width, 865);
+      g.restore();
+    }
+    g.translate(x, y);
+    g.scale(s, s);
+    const talking = current?.id === voice;
+    const rise = talking ? between(t, current.start, current.start + 0.5, current.end - 0.4, current.end) : 0;
+    g.translate(-a.x, -a.foot);
+    // Os pés e a ponteira do bastão não saem do chão.
+    g.drawImage(img, a.left, 348, a.width, 516, a.left, 348, a.width, 516);
+    g.translate(a.x, 353);
+    g.rotate(0.006 * sin(1.7 * t + i) + 0.016 * rise);
+    g.translate(-a.x, -353 - 0.95 * sin(2 * t + i) - 1.25 * rise);
+    g.drawImage(img, a.left, 0, a.width, 357, a.left, 0, a.width, 357);
+    face(
+      g,
+      a,
+      t,
+      i === 0
+        ? [18.4, 22.75, 26.72, 60.8, 62.5]
+        : i === 1
+          ? [17.45, 21, 25.25, 27.99, 60, 63]
+          : [6.9, 9.4, 12.03],
+      current,
+      voice,
+    );
+    g.restore();
+  }
+  function invitation(g, img, t, current, archer) {
+    const n = archer ? 1 : 0,
+      a = invite[n],
+      z = 1.092 + 0.096 * step(t, 0, 5);
+    g.save();
+    g.translate(C + sin(t * 1.4) * 3, 23 + 3 * sin(t * 2.5));
+    g.scale(z, z);
+    g.rotate(0.009 * sin(t * 1.63));
+    g.translate(-(archer ? 1323 : 492), 0);
+    g.drawImage(img, 887 * n, 0, 887, 887, 887 * n, 0, 887, 887);
+    face(g, a, t, [1.51, 4.24], current, archer ? 'arq' : 'spear');
+    g.restore();
+    light(g, t, 1230, 0, 0.96);
+    air(g, t, 8, 43);
+  }
+  function gallery(g, img, t, current, archer, half) {
+    const u = t - 5.08,
+      k = step(u, 0, 8.78),
+      walking = sin((u * PI) / 0.62);
+    g.save();
+    g.translate(C + 3 * walking, 484 + 2.1 * cos((2 * u * PI) / 0.62));
+    const z = 1.018 + 0.68 * k + 0.74 * k * k * k;
+    g.scale(z, z);
+    g.translate(-C, -488);
+    g.drawImage(img.entrada, 0, 0);
+    fire(g, t, 427, 504, 1);
+    fire(g, t, 1241, 504, 1);
+    fire(g, t, 669, 564, 0.43);
+    fire(g, t, 1004, 564, 0.43);
+    g.save();
+    g.scale(-1, 1);
+    light(g, t, -430, 0, 0.87);
+    g.restore();
+    air(g, t, 2);
+    g.restore();
+    // A guarda tem um passo de vantagem e sai do campo de visão junto à porta.
+    const side = step(t, 10.62, 13.75);
+    const x = C - half * (0.56 + 0.95 * side) + 8 * sin((u * PI) / 0.62 + 0.9);
+    const size = 1265 + 61 * step(t, 8, 11) + 80 * side;
+    foreground(
+      g,
+      img.elenco,
+      archer ? 3 : 2,
+      x,
+      145 + size + 7 * sin((u * 2 * PI) / 0.62 + 0.9),
+      size,
+      t,
+      current,
+      archer ? 'arq' : 'spear',
+    );
+    air(g, t, 6, 28);
+  }
+  function gate(g, img, t) {
+    const motion = step(t, 14.47, 18.58),
+      gap = motion * 906;
+    const shake = between(t, 14.08, 14.72, 18.09, 18.9);
+    g.save();
+    g.translate(C, 470);
+    const scale = 1 + 0.12 * step(t, 13.55, 18.8);
+    g.scale(scale, scale);
+    g.translate(-C, -470 + shake * (1.16 * sin(55 * t) + 0.81 * sin(23 * t)));
+    for (const v of [-1, 1]) {
+      const x = v < 0 ? 0 : C;
+      g.drawImage(img.portas, x, 0, C, H, x + gap * v, 0, C, H);
+      const edge = C + gap * v;
+      // A face interna das duas folhas ganha luz à medida que elas entram nos vãos.
+      if (gap > 1) {
+        const w = min(31, gap * 0.25);
+        const m = g.createLinearGradient(edge - v * w, 0, edge + v * 30, 0);
+        m.addColorStop(0, '#fff2bc');
+        m.addColorStop(0.03, '#926231');
+        m.addColorStop(0.36, '#251818');
+        m.addColorStop(0.59, '#150c0b');
+        m.addColorStop(1, '#1e120a00');
+        g.fillStyle = m;
+        g.fillRect(edge - v * w, -7, v * (w + 30), H + 14);
+      }
+    }
+    g.globalCompositeOperation = 'screen';
+    g.globalAlpha = between(t, 14.41, 14.95, 15.82, 17.75);
+    glow(g, C, 418, 413, '#ffdd96ce');
+    const gleam = g.createLinearGradient(C - 26 - gap, 0, C + 26 + gap, 0);
+    gleam.addColorStop(0, '#ffe4a300');
+    gleam.addColorStop(0.5, '#ffecb6');
+    gleam.addColorStop(1, '#ffe4a300');
+    g.fillStyle = gleam;
+    g.fillRect(C - 26 - gap, 0, 52 + gap * 2, H);
+    g.restore();
+  }
+  function hall(g, img, t, current, half) {
+    const move = step(t, 17.5, 25.23),
+      advance = step(t, 25.4, 30.5);
+    const scale = 1 + 0.129 * move + 0.89 * advance;
+    const walk = between(t, 18.7, 19.3, 27.7, 29.15);
+    const bounce = walk * 2 * sin((2 * PI * (t - 19.16)) / 0.63);
+    const center = C;
+    g.save();
+    g.translate(C, 479 + bounce);
+    g.scale(scale, scale);
+    g.translate(-center, -(479 + 22 * move + 11 * advance));
+    g.drawImage(img.sala, 0, 0);
+    const fires = [
+      [211, 530, 0.63],
+      [288, 540, 0.32],
+      [337, 539, 0.21],
+      [634, 475, 0.35],
+      [1038, 475, 0.35],
+      [1334, 539, 0.21],
+      [1384, 540, 0.33],
+      [1458, 530, 0.65],
+    ];
+    for (const f of fires) fire(g, t, ...f);
+    light(g, t, 945, 0, 0.78);
+    air(g, t, 3, 110);
+    for (let i = 0; i < 5; i++) {
+      const u = (t * 84 + 147 * i) % 748;
+      leaf(g, t + i, 556 + 133 * i, u - 55, 0.28 + 0.18 * sin(i + 0.6));
+    }
+    g.save();
+    g.globalCompositeOperation = 'screen';
+    g.globalAlpha = 0.44 + 0.15 * sin(t * 1.73);
+    glow(g, 923, 199, 346, '#fff0ad69');
+    g.restore();
+    g.restore();
+    // Primeiro plano independente. Quando o observador se aproxima do trono,
+    // ele passa por entre a conselheira e a feiticeira.
+    const z = 1 + 0.21 * move + 1.86 * advance;
+    const flank = min(396, half * 0.613) * z;
+    const h = 507 * z;
+    const foot = 792 + 73 * move + 370 * advance + bounce * 1.4;
+    foreground(g, img.elenco, 0, C - flank, foot, h, t, current, 'elder');
+    foreground(g, img.elenco, 1, C + flank, foot, h * 1.02, t, current, 'mage');
+    air(g, t, 7, 26);
+    if (t < 18.75) gate(g, img, t);
+  }
+
+  // Cels recortados nas articulações. A outra mão segura o calcanhar imóvel.
+  const fingers = new Path2D(
+    'M231 629 Q232 655 252 665 Q324 698 407 698 Q419 699 433 683 L446 673 L477 668 L489 665 L486 661 L494 660 L488 652 L479 646 L485 643 L461 629 Q455 625 446 630 L428 636 L400 672 Q320 653 274 636 L269 626Z',
+  );
+  const openHand = new Path2D(
+    'M583 497L556 505Q539 490 511 489L471 476L420 452Q387 441 400 468L425 507L404 522L385 534Q346 519 353 544L390 559Q437 591 489 584Q524 579 541 565L585 578Z',
+  );
+  function moveHand(g, img, mask, x, y, r) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(r);
+    g.translate(-x, -y);
+    g.clip(mask);
+    g.drawImage(img, 0, 0);
+    g.restore();
+  }
+  function nearThrone(g, img, t, current, half) {
+    const t0 = t - 29.12,
+      speaking = current?.id === 'princess';
+    const z = 1.004 + 0.055 * step(t0, 0, 12.5) + 0.042 * step(t0, 23, 30);
+    g.save();
+    g.translate(C, 440);
+    g.scale(z, z);
+    g.translate(-C + max(0, 735 - half) * 0.22, -441);
+    g.drawImage(img.audiencia, 0, 0);
+    fire(g, t, 147, 280, 1.22);
+    fire(g, t, 1529, 280, 1.22);
+    // Lira para de mover a mão ao reconhecer a amarração.
+    const gesture = (1 - step(t, 41.98, 44)) * sin((t - 29) * 2.73) ** 2;
+    if (gesture > 0.001) moveHand(g, img.audiencia, fingers, 247, 643, -0.024 * gesture);
+    // Respiração da princesa, com as mãos apoiadas no mesmo ponto do trono.
+    g.save();
+    const breathing = 1.76 * sin(t * 1.94) - 0.53 * cos(t * 3.9);
+    const nod = speaking
+      ? between(t, current.start, current.start + 0.4, current.end - 0.46, current.end)
+      : 0;
+    g.translate(842, 418);
+    g.rotate(0.005 * sin(t * 1.6) + 0.003 * nod);
+    g.translate(-842, -418 + breathing + nod * 0.92);
+    g.clip(
+      new Path2D(
+        'M572 357Q606 333 660 305L711 226L718 107L765 56L938 56L960 186L990 239L1079 340L1068 393L1018 428L958 410L937 463L775 442L729 410L649 429Z',
+      ),
+    );
+    g.drawImage(img.audiencia, 558, 43, 529, 432, 558, 43, 529, 432);
+    face(
+      g,
+      women[0],
+      t,
+      [30.22, 33.76, 37.76, 40.05, 43.83, 48.24, 52.04, 55.02, 59.01],
+      current,
+      'princess',
+    );
+    g.restore();
+    face(g, women[1], t, [31.22, 36.69, 40.23, 46.44, 49.96, 54.45, 58.47], current, 'sister');
+    light(g, t, 1218, 0, 0.76);
+    glow(g, 852 + 22 * sin(t), 233, 124, '#ffbc7110');
+    air(g, t, 5, 62);
+    g.restore();
+  }
+  function testimony(g, img, t, current) {
+    // A mão cobre a linha de visão por um instante. O foco volta aos olhos
+    // da princesa depois que o exilado baixa a pena.
+    const seen = step(t, 41.72, 42.98);
+    if (!seen) return;
+    g.save();
+    g.globalAlpha = 0.985 * step(t, 42, 43.2);
+    g.drawImage(img.desfoque, 0, 0, W, H);
+    g.fillStyle = '#170d095c';
+    g.fillRect(0, 0, W, H);
+    g.globalAlpha = 1;
+    const rot = 0.14 * (1 - seen) + 0.027 * sin(2.2 * t) - 0.06 * step(t, 47, 48.2);
+    const z = 0.966 + 0.14 * step(t, 42.8, 48.3);
+    g.translate(953 + 7 * sin(t * 1.42), 570 + 7 * cos(t * 1.79) + 895 * (1 - seen));
+    g.rotate(rot);
+    g.scale(z, z);
+    g.translate(-897, -539);
+    g.drawImage(img.pena, 0, 0);
+
+    g.restore();
+  }
+  function recognition(g, img, t, line, half) {
+    const k = step(t, 47.2, 61);
+    g.save();
+    g.translate(C, 427);
+    g.scale(1.012 + 0.058 * k, 1.012 + 0.058 * k);
+    g.translate(-C + min(67, (C - half) * 0.35) + 9 * sin(k * PI), -427);
+    g.drawImage(img.lira, 0, 0);
+    g.save();
+    // A atenção passa do fio ao visitante. A mão no ombro serve de articulação.
+    const reaction = between(t, 47.08, 47.8, 50.1, 52.3);
+    g.translate(525, 624);
+    g.rotate(-0.009 * reaction + 0.006 * sin(t * 1.7));
+    g.translate(-525, -624 - 3 * reaction + 1.5 * cos(2.4 * t));
+    g.clip(
+      new Path2D('M242 540L271 404L336 380L354 223L550 218L662 370L685 494L585 582L542 623L500 636L345 630Z'),
+    );
+    g.drawImage(img.lira, 230, 200, 490, 450, 230, 200, 490, 450);
+    face(g, women[4], t, [48.69, 51.98, 54.55, 54.87, 58.63], line, 'sister', true);
+    g.restore();
+    g.save();
+    g.translate(1087, 393);
+    g.rotate(-0.006 * sin(1.57 * t) + 0.014 * between(t, 52.12, 52.6, 53.8, 54.74));
+    g.translate(-1087, -393 + sin(t * 2.27) * 2);
+    g.clip(new Path2D('M873 247L895 123L1011 4H1156L1249 103L1281 188L1228 370L1080 415L973 350Z'));
+    g.drawImage(img.lira, 849, 0, 470, 455, 849, 0, 470, 455);
+    face(g, women[5], t, [49.98, 53.79, 57.75, 59.99], line, 'princess');
+    g.restore();
+    fire(g, t, 106, 368, 1.47);
+    light(g, t, 1555, 0, 1.15);
+    air(g, t, 5, 41);
+    g.restore();
+  }
+  function warning(g, img, t, current, half) {
+    const k = step(t, 60.93, 63.85);
+    g.drawImage(img.ancient, -62 * k, -16 * k, W + 78 * k, H + 32 * k);
+    g.fillStyle = '#24150755';
+    g.fillRect(0, 0, W, H);
+    const size = 1832 + k * 95;
+    foreground(g, img.elenco, 0, C - 0.27 * half, 44 + size, size, t, current, 'elder');
+    light(g, t, 1230, 0, 1);
+    air(g, t, 3, 30);
+  }
+  function lastShot(g, img, t, current) {
+    const k = step(t, 63.4, 75);
+    g.save();
+    g.translate(C, 401);
+    const z = 1.002 + 0.061 * k;
+    g.scale(z, z);
+    g.translate(-C, -401);
+    g.drawImage(img.resposta, 0, 0);
+    fire(g, t, 34, 364, 1.3);
+    fire(g, t, 1640, 364, 1.3);
+    moveHand(g, img.resposta, openHand, 580, 550, 0.018 * (sin(2.2 * t) + 0.6 * step(t, 69, 70)));
+    g.save();
+    g.translate(843, 473);
+    g.rotate(0.0035 * sin(1.22 * t));
+    g.translate(-843, -473 + 1.9 * cos(1.72 * t) + 1.46 * between(t, 69.1, 69.68, 70.16, 70.7));
+    g.clip(
+      new Path2D(
+        'M586 410L646 292L655 168L695 16H988L1038 198L1072 311L1135 488L1111 570L1054 520L1015 594L865 635L744 599L678 534L642 568Z',
+      ),
+    );
+    g.drawImage(img.resposta, 550, 0, 610, 652, 550, 0, 610, 652);
+    face(g, women[2], t, [64.94, 68.27, 70.91, 75.54], current, 'princess', true);
+    g.restore();
+    face(g, women[3], t, [66.48, 71.52, 74.08], current, 'sister');
+    light(g, t, 1445, 0, 0.79);
+    air(g, t, 7, 55);
+    g.restore();
+  }
+  function render(g, img, lead, t, current) {
+    const w = g.canvas.width,
+      h = g.canvas.height,
+      ratio = w / h;
+    const stage =
+      t < 5.08
+        ? 'exterior'
+        : t < 13.57
+          ? 'entrada'
+          : t < 29.12
+            ? 'sala'
+            : t < 47.2
+              ? 'audiencia'
+              : t < 60.93
+                ? 'lira'
+                : t < 63.81
+                  ? 'aviso'
+                  : 'resposta';
+    const shotWidth = {
+      exterior: 842,
+      entrada: 996,
+      sala: 1184,
+      audiencia: 1170,
+      lira: 1060,
+      aviso: 849,
+      resposta: 938,
+    }[stage];
+    const sw = max(shotWidth, min(W, H * ratio)),
+      scale = min(w / sw, h / H);
+    const dh = scale * H,
+      dw = scale * sw,
+      top = (h - dh) * (ratio < 1 ? 0.443 : 0.5);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.imageSmoothingEnabled = true;
+    g.fillStyle = '#0c0b09';
+    g.fillRect(0, 0, w, h);
+    // A arte conserva a proporção nas telas verticais e ultralargas.
+    if (h - dh > 2 || w - dw > 2) {
+      const bg = img.fundos[stage === 'aviso' || (stage === 'sala' && t < 17.09) ? 'entrada' : stage];
+      g.globalAlpha = ratio > 1 ? 0.17 : 0.36;
+      const k = max(w / bg.width, h / bg.height);
+      g.drawImage(bg, (w - bg.width * k) / 2, (h - bg.height * k) / 2, bg.width * k, bg.height * k);
+      g.globalAlpha = 1;
+    }
+    g.save();
+    g.beginPath();
+    g.rect((w - dw) / 2, top, dw, dh);
+    g.clip();
+    g.translate(w / 2, top);
+    g.scale(scale, scale);
+    g.translate(-C, 0);
+    const archer = lead === 'arqueira';
+    if (stage === 'exterior') {
+      g.drawImage(img.exterior, 0, 0, W, H);
+      g.fillStyle = '#0f18076b';
+      g.fillRect(0, 0, W, H);
+      invitation(g, img.convite, t, current, archer);
+    } else if (stage === 'entrada') gallery(g, img, t, current, archer, sw / 2);
+    else if (stage === 'sala') hall(g, img, t, current, sw / 2);
+    else if (stage === 'lira') recognition(g, img, t, current, sw / 2);
+    else if (stage === 'aviso') warning(g, img, t, current, sw / 2);
+    else if (stage === 'audiencia') {
+      nearThrone(g, img, t, current, sw / 2);
+      testimony(g, img, t, current);
+    } else lastShot(g, img, t, current);
+    g.restore();
+    if (h - dh > 10) {
+      const inset = Math.min(0.12 * dh, 0.086 * h);
+      const edge = g.createLinearGradient(0, top - inset, 0, top + dh + inset);
+      const f = inset / (dh + 2 * inset);
+      edge.addColorStop(0, '#120e0900');
+      edge.addColorStop(f, '#100d0955');
+      edge.addColorStop(2 * f, '#0a0c0900');
+      edge.addColorStop(1 - 2 * f, '#0a0c0900');
+      edge.addColorStop(1 - f, '#090b0b66');
+      edge.addColorStop(1, '#090b0b00');
+      g.fillStyle = edge;
+      g.fillRect(0, 0, w, h);
+    }
+    const dark = max(
+      1 - step(t, 0, 0.45),
+      between(t, 4.8, 5.08, 5.09, 5.64),
+      between(t, 13.33, 13.57, 13.59, 13.84),
+    );
+    if (dark) {
+      g.fillStyle = 'rgba(10,9,7,' + dark + ')';
+      g.fillRect(0, 0, w, h);
+    }
+  }
+
+  const descriptions = {
+    exterior: 'A primeira guarda se aproxima para conduzi-lo ao palácio.',
+    entrada: 'A guarda olha para trás entre os túmulos, raízes e tochas da galeria.',
+    portas: 'Duas portas de pedra separam as metades de um sol esculpido.',
+    sala: 'A conselheira e a feiticeira ladeiam o caminho. Três degraus levam ao trono.',
+    audiencia: 'A princesa o encara. A elfa ao seu lado massageia o pé da perna que ela cruzou.',
+    pena: 'Entre seus dedos, uma pena branca com três voltas de fio vermelho.',
+    lira: 'A elfa de verde ergue os olhos. A princesa apoia a mão no ombro dela.',
+    aviso: 'A anciã se volta para o exilado.',
+    resposta: 'A princesa estende a mão e olha nos seus olhos.',
+  };
+  function load() {
+    return Promise.all(
+      files.map(
+        (key) =>
+          new Promise((ok, fail) => {
+            const image = new Image();
+            image.onload = () => ok([key, image]);
+            image.onerror = fail;
+            image.src = directory + key + '.webp';
+          }),
+      ),
+    ).then((pairs) => Object.fromEntries(pairs));
+  }
+  function create(lead, state, world, finish, leave, replay, switchSound) {
+    const container = $('audience'),
+      cc = $('subtitle'),
+      play = $('stopCinema'),
+      track = new Audio(directory + 'sol.mp3'),
+      label = $('role'),
+      text = $('words');
+    track.preload = 'auto';
+    track.volume = 0.79;
+    const lines = script(lead, state);
+    let images;
+    let t = 0,
+      paused = false,
+      current = null,
+      finished = false,
+      sounding = false,
+      stale = false;
+    let until = 2,
+      description = '',
+      previous = -1;
+    async function prepare() {
+      const img = await load();
+      img.exterior = behindGuard(world, lead === 'arqueira');
+      img.fundos = {};
+      for (const k of ['exterior', 'entrada', 'sala', 'audiencia', 'resposta', 'lira'])
+        img.fundos[k] = soft(img[k], 9);
+      const left = buffer(540, 304);
+      left.drawImage(img.sala, 86, 272, 540, 304, 0, 0, 540, 304);
+      img.ancient = soft(left.canvas, 1.15);
+      img.desfoque = soft(img.audiencia, 3.6);
+      return img;
+    }
+    function previewControls() {
+      until = t + 2.55;
+      container.classList.remove('quiet');
+    }
+    function refresh() {
+      const next = lines.find((a) => t >= a.start && t < a.end);
+      if (next !== current) {
+        current = next;
+        cc.hidden = !current;
+        if (current) {
+          label.textContent = current.name;
+          text.textContent = current.text;
+          cc.dataset.id = current.id;
+        }
+      }
+      const plan =
+        t < 5.08
+          ? 'exterior'
+          : t < 13.57
+            ? 'entrada'
+            : t < 18.64
+              ? 'portas'
+              : t < 29.12
+                ? 'sala'
+                : t < 41.95
+                  ? 'audiencia'
+                  : t < 47.2
+                    ? 'pena'
+                    : t < 60.93
+                      ? 'lira'
+                      : t < 63.81
+                        ? 'aviso'
+                        : 'resposta';
+      if (description !== plan) {
+        description = plan;
+        $('world').setAttribute('aria-label', descriptions[plan]);
+        container.dataset.shot = plan;
+      }
+      if (current) cc.style.opacity = min(1, (t - current.start) * 9, (current.end - t) * 9);
+      container.classList.toggle('quiet', t > until && !paused && !finished);
+    }
+    function sound(on) {
+      sounding = on;
+      const icon = $('cinemaAudio');
+      icon.setAttribute('aria-label', on ? 'Silenciar' : 'Ativar som');
+      icon.querySelector('use').setAttribute('href', on ? '#speaker' : '#mute');
+      if (!on || document.hidden || paused || finished || stale) {
+        track.pause();
+        return;
+      }
+      if (abs(track.currentTime - t) > 0.24) track.currentTime = t;
+      track.play().catch(() => {});
+    }
+    function toggle() {
+      if (finished) return;
+      paused = !paused;
+      previewControls();
+      play.setAttribute('aria-label', paused ? 'Continuar cena' : 'Pausar cena');
+      play.querySelector('use').setAttribute('href', paused ? '#play' : '#pause');
+      sound(sounding);
+    }
+    function end() {
+      if (finished) return;
+      t = duration;
+      finished = true;
+      paused = true;
+      track.pause();
+      refresh();
+      $('cinemaControls').hidden = true;
+      $('cinemaEnd').hidden = false;
+      finish();
+    }
+    function restart() {
+      if (!finished) return;
+      paused = finished = false;
+      t = 0;
+      previous = -1;
+      $('cinemaControls').hidden = false;
+      $('cinemaEnd').hidden = true;
+      play.setAttribute('aria-label', 'Pausar cena');
+      play.querySelector('use').setAttribute('href', '#pause');
+      previewControls();
+      refresh();
+      sound(sounding);
+    }
+    function start(on) {
+      container.hidden = false;
+      $('cinemaEnd').hidden = true;
+      $('cinemaControls').hidden = false;
+      $('role').textContent = $('words').textContent = '';
+      $('returnVillage').textContent = replay ? 'Voltar à partida' : 'Voltar à vila';
+      play.setAttribute('aria-label', 'Pausar cena');
+      play.querySelector('use').setAttribute('href', '#pause');
+      $('returnVillage').onclick = leave;
+      $('againCinema').onclick = restart;
+      $('cinemaAudio').onclick = () => {
+        previewControls();
+        switchSound();
+      };
+      play.onclick = toggle;
+      $('skipCinema').onclick = end;
+      container.onpointermove = (e) => {
+        if (e.pointerType === 'mouse') previewControls();
+      };
+      container.onclick = (e) => {
+        if (!e.target.closest('button')) {
+          if (t > until && !paused) previewControls();
+          else toggle();
+        }
+      };
+      container.onfocusin = previewControls;
+      refresh();
+      sound(on);
+    }
+    function key(e) {
+      if (e.code === 'KeyM') {
+        e.preventDefault();
+        previewControls();
+        switchSound();
+        return;
+      }
+      if (e.code === 'Escape') {
+        e.preventDefault();
+        if (finished) leave();
+        else toggle();
+        return;
+      }
+      if (!['Space', 'Enter', 'KeyE'].includes(e.code)) return;
+      if (e.code !== 'KeyE' && e.target instanceof HTMLButtonElement && e.target.matches(':focus-visible'))
+        return;
+      e.preventDefault();
+      if (finished) leave();
+      else toggle();
+    }
+    function tick(dt) {
+      if (paused || document.hidden) return;
+      const prior = floor(t);
+      t = min(duration, t + dt);
+      if (
+        sounding &&
+        prior !== floor(t) &&
+        track.readyState >= 2 &&
+        !track.paused &&
+        abs(track.currentTime - t) > 0.24
+      )
+        track.currentTime = t;
+      refresh();
+      if (t >= duration) end();
+    }
+    function draw(g, force = false) {
+      if (!force && (t === previous || (!finished && t - previous < 0.029))) return;
+      previous = t;
+      render(g, images, lead, t, current);
+    }
+    function dispose() {
+      stale = true;
+      track.pause();
+      track.removeAttribute('src');
+      track.load();
+      container.hidden = true;
+      container.onpointermove = container.onclick = container.onfocusin = null;
+      for (const id of ['skipCinema', 'cinemaAudio', 'againCinema', 'returnVillage', 'stopCinema'])
+        $(id).onclick = null;
+      images = null;
+    }
+    return {
+      start,
+      tick,
+      draw,
+      dispose,
+      sound,
+      key,
+      prepare: async () => {
+        images = await prepare();
+      },
+    };
+  }
+  return { create };
+})();
