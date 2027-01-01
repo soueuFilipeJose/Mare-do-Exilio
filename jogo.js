@@ -32,7 +32,8 @@
       img.onload = () => {
         if (
           typeof id === 'string' &&
-          !['colheita', 'leito', 'lona', 'livre', 'olhar', 'rosto-lia', 'rosto-guarda'].includes(id)
+          !id.startsWith('rosto-') &&
+          !['colheita', 'leito', 'lona', 'livre', 'olhar'].includes(id)
         )
           images[id] = artwork(img);
         done();
@@ -46,6 +47,7 @@
   const previewCave = previewForest && params.get('inicio') === 'gruta';
   const previewVillage = params.get('cenario') === '3';
   const fromTent = previewVillage && params.get('inicio') === 'tenda';
+  const fromRoom = previewVillage && params.get('inicio') === 'interior';
   const storageKey = previewVillage
       ? 'mare.exilio.vila.teste.1'
       : previewCave
@@ -67,6 +69,10 @@
       spring: false,
       rescued: false,
       metLia: false,
+      player: null,
+      talk: [],
+      examined: [],
+      visitedRoom: false,
     });
   let map = praia,
     state = initial(),
@@ -83,7 +89,10 @@
     mode = 'loading',
     showUntil = 0,
     sceneTime = 0;
-  let talkingTo = null;
+  const inVillage = () => map === vila || map === enfermaria;
+  let talkingTo = null,
+    charDraft = null,
+    returnToTalk = null;
   let story = [],
     onFinish,
     tab = '',
@@ -133,7 +142,7 @@
   const sites = mata.places,
     locations = Object.values(sites);
   function active() {
-    if (map === vila) return vila.places;
+    if (inVillage()) return map.places;
     if (map === mata) return locations;
     return [
       ...(count() < 3 ? woodLeft() : []),
@@ -146,6 +155,12 @@
     ];
   }
   function goal() {
+    if (map === enfermaria)
+      return [
+        conversas.saw(state, 'cura', 'hello') ? 'Examine a tenda' : 'Fale com a curandeira',
+        '',
+        null,
+      ];
     if (map === vila) return ['Explore a vila', '', null];
     if (map === mata) {
       if (state.rescued) return ['Vá à vila pelo diário', '', null];
@@ -166,7 +181,14 @@
     const [label, n] = goal();
     $('goal').textContent = label;
     $('count').textContent = n;
-    const name = map === vila ? 'Vila do Vale' : map === mata ? 'Mata das Vigias' : 'Praia do Sul';
+    const name =
+      map === enfermaria
+        ? 'Tenda de cura'
+        : map === vila
+          ? 'Vila do Vale'
+          : map === mata
+            ? 'Mata das Vigias'
+            : 'Praia do Sul';
     $('game').dataset.scene = state.area;
     $('profile').querySelector('strong').textContent = name;
     document.title = 'Maré do Exílio • ' + name;
@@ -176,14 +198,13 @@
     );
     sites.gruta.action = state.rescued ? 'Rever a queda' : 'Entrar na caverna';
     trail.action = state.end ? 'Entrar na mata' : 'Olhar a trilha';
-    $('when').textContent =
-      map === vila
-        ? 'Dia 4 · Manhã'
-        : state.end
-          ? 'Dia 3 · Manhã'
-          : state.fire
-            ? 'Dia 3 · Alvorada'
-            : 'Dia 1 · Manhã';
+    $('when').textContent = inVillage()
+      ? 'Dia 4 · Manhã'
+      : state.end
+        ? 'Dia 3 · Manhã'
+        : state.fire
+          ? 'Dia 3 · Alvorada'
+          : 'Dia 1 · Manhã';
   }
   function save() {
     if (mode === 'loading') return;
@@ -192,7 +213,19 @@
       localStorage.setItem(storageKey, JSON.stringify({ ...state, x, y, d }));
     } catch {}
   }
-  let forestReady, villageReady, tentReady;
+  let forestReady, villageReady, tentReady, roomReady;
+  function loadRoom() {
+    if (!roomReady)
+      roomReady = Promise.all(
+        ['interior', 'cura', 'rosto-cura'].map((id) => load(id, 'vila/' + id + '.webp?v=vale4')),
+      )
+        .then(() => enfermaria.prepare(images))
+        .catch((e) => {
+          roomReady = null;
+          throw e;
+        });
+    return roomReady;
+  }
   function loadVillage() {
     if (!villageReady)
       villageReady = Promise.all([
@@ -242,13 +275,60 @@
       map = next;
       buildRoutes();
     }
-    if (map !== vila && !showingMovie) valley?.pause();
-    state.area = map === vila ? 'vila' : map === mata ? 'mata' : 'praia-sul';
+    if (!inVillage() && !showingMovie) valley?.pause();
+    state.area =
+      map === enfermaria ? 'tenda' : map === vila ? 'vila' : map === mata ? 'mata' : 'praia-sul';
     steps.length = 0;
     near = null;
     $('act').hidden = $('marker').hidden = $('notice').hidden = true;
     showUntil = 0;
   }
+  async function passDoor() {
+    const enter = map === vila;
+    const veil = $('passage');
+    const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    transition('loading');
+    veil.hidden = false;
+    veil.classList.remove('uncover');
+    try {
+      await Promise.all([enter ? loadRoom() : null, pause(180)]);
+      setMap(enter ? enfermaria : vila);
+      if (enter) state.visitedRoom = true;
+      Object.assign(hero, map.spawn);
+      updateHUD();
+      resize();
+      draw();
+      if (enabled) forestAmbience();
+    } catch (err) {
+      console.error(err);
+      notice('Não foi possível entrar. Tente novamente na porta.');
+    } finally {
+      veil.classList.add('uncover');
+      transition('play');
+      save();
+      await pause(200);
+      if (mode !== 'loading') veil.hidden = true;
+    }
+  }
+  function examine(id) {
+    const lines = {
+      cama: [
+        'Foi aqui que eu acordei. Ainda tem areia nas dobras da manta.',
+        'Por um instante, quando abri os olhos, achei que a lona fosse a vela do barco.',
+      ],
+      copo: [
+        'O copo ainda está morno. Tem cheiro de hortelã.',
+        'Deixaram uma faixa limpa aqui, dobrada bem do lado onde estavam meus óculos.',
+      ],
+      ervas: ['Essas flores roxas estão secando em pares. O cheiro é o mesmo que ficou na minha camisa.'],
+    };
+    if (!state.examined.includes(id)) state.examined.push(id);
+    say(
+      lines[id].map((text) => ['Exilado', text]),
+      save,
+    );
+  }
+
   async function travel(next) {
     transition('loading');
     if (next === mata) {
@@ -285,6 +365,16 @@
       ...(previewCave ? { x: 1035, y: 861, d: 4, ribbon: true, crossed: true } : {}),
     };
   }
+  function villageTest() {
+    return {
+      ...forestTest(),
+      area: 'vila',
+      rescued: true,
+      ribbon: true,
+      crossed: true,
+      ...vila.spawn,
+    };
+  }
   async function restore() {
     try {
       const s = JSON.parse(localStorage.getItem(storageKey));
@@ -302,24 +392,40 @@
         Object.assign(state, { x: s.x, y: s.y, d: s.d });
       }
     } catch {}
+    if (!personagem.valid(state.player)) state.player = null;
+    for (const key of ['talk', 'examined'])
+      state[key] = Array.isArray(state[key]) ? state[key].filter((v) => typeof v === 'string') : [];
+    if (!state.player) state.talk = state.talk.filter((tag) => !tag.endsWith('.intro'));
     if (previewVillage) {
-      if (fromTent || state.area !== 'vila')
-        state = {
-          ...forestTest(),
-          area: 'vila',
-          rescued: true,
-          ribbon: true,
-          crossed: true,
-          ...vila.spawn,
-        };
+      if (!['tenda', 'vila'].includes(state.area)) state = villageTest();
+      // Repetir o despertar não apaga a ficha nem as conversas desta partida.
+      if (fromTent) Object.assign(state, { area: 'vila', ...vila.spawn });
+      if (fromRoom) Object.assign(state, { area: 'tenda', ...enfermaria.spawn });
     } else if (previewCave) state = forestTest();
     else if (previewForest) {
       if (state.x === undefined) state = forestTest();
       else if (state.area !== 'mata') Object.assign(state, { area: 'mata', ...mata.spawn });
     }
     if (state.area === 'mata') await loadForest();
-    if (state.area === 'vila') await loadVillage();
-    setMap(state.area === 'vila' ? vila : state.area === 'mata' ? mata : praia);
+    if (state.area === 'vila' || state.area === 'tenda') await loadVillage();
+    if (state.area === 'tenda') {
+      try {
+        await loadRoom();
+        state.visitedRoom = true;
+      } catch {
+        // Se a sala estiver indisponível, recuperar a partida junto à entrada.
+        Object.assign(state, { area: 'vila', ...vila.spawn });
+      }
+    }
+    setMap(
+      state.area === 'tenda'
+        ? enfermaria
+        : state.area === 'vila'
+          ? vila
+          : state.area === 'mata'
+            ? mata
+            : praia,
+    );
     if (state.x !== undefined) {
       const s = state;
       // Um arquivo antigo pode deixar o exilado sobre uma pedra nova.
@@ -354,12 +460,13 @@
       valley.loop = true;
       valley.volume = 0;
     }
-    if (
-      enabled &&
-      !document.hidden &&
-      (map === vila || (showingMovie && elapsed >= desfiladeiro.wake))
-    ) {
-      valley.volume = map === vila ? 0.17 : 0.23 * clamp((elapsed - desfiladeiro.wake) / 1.5, 0, 1);
+    if (enabled && !document.hidden && (inVillage() || (showingMovie && elapsed >= desfiladeiro.wake))) {
+      valley.volume =
+        map === enfermaria
+          ? 0.065
+          : map === vila
+            ? 0.17
+            : 0.23 * clamp((elapsed - desfiladeiro.wake) / 1.5, 0, 1);
       if (valley.paused) valley.play().catch(() => {});
     }
   }
@@ -394,7 +501,7 @@
     if (enabled) {
       context?.resume().catch(() => {});
       music.play().catch(() => {});
-      if (showingMovie || map === vila) {
+      if (showingMovie || inVillage()) {
         if (surf) surf.gain.value = 0;
         forestAmbience();
       }
@@ -581,15 +688,147 @@
     $('hud').hidden = mode !== 'play';
     $('skipTent').hidden = mode !== 'tent';
     $('story').hidden = mode !== 'story';
+    if (mode !== 'story') clearChoices();
     $('veil').hidden = mode !== 'night';
   }
-  function say(lines, after) {
+  // Uma fala só abre o leque de respostas no último quadro do trecho.
+  // As falas antigas da praia e da queda continuam usando avanço linear.
+  let pendingChoices, onRead;
+  const choices = $('choices');
+  function clearChoices() {
+    choices.hidden = true;
+    choices.replaceChildren();
+    $('line').disabled = false;
+    $('next').hidden = false;
+    $('story').classList.remove('selecting');
+  }
+  function openChoices(options) {
+    choices.replaceChildren();
+    $('line').disabled = true;
+    $('next').hidden = true;
+    $('story').classList.add('selecting');
+    for (const [i, option] of options.entries()) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.answer = option.id;
+      if (option.read) button.classList.add('read');
+      const number = document.createElement('span');
+      number.setAttribute('aria-hidden', 'true');
+      number.textContent = i + 1;
+      button.append(number, document.createTextNode(option.label));
+      if (option.skill) {
+        const tag = document.createElement('small');
+        tag.textContent = personagem.label(option.skill);
+        button.append(tag);
+      }
+      button.onclick = () => {
+        if (!button.isConnected || mode !== 'story') return;
+        clearChoices();
+        option.run();
+      };
+      choices.append(button);
+    }
+    choices.hidden = false;
+    choices.scrollTop = 0;
+    choices.firstElementChild.focus({ preventScroll: true });
+    frameTalk();
+  }
+  // Medir o espaço livre só na abertura de uma escolha ou ao girar a tela.
+  // Em paisagem, o interlocutor fica no mesmo lado do retrato, fora da lista.
+  function frameTalk() {
+    if (!talkingTo) return;
+    const split = innerHeight <= 540 && innerWidth > 560;
+    const right = talkingTo.id === 'guarda' || map === enfermaria;
+    $('story').classList.toggle('reverse', split && right);
+    cam.talkX = split ? (right ? 0.75 : 0.25) : 0.5;
+    const margin = innerHeight < 700 ? 12 : 30;
+    const limit = choices.hidden ? 0.49 : ($('line').offsetTop - margin) / innerHeight;
+    cam.talkY = clamp(limit, 0.21, innerHeight <= 540 ? 0.42 : 0.47);
+  }
+  function choiceKey(e, action) {
+    const k = e.code;
+    const items = [...choices.children];
+    const i = items.indexOf(document.activeElement);
+    const num = Number(e.key);
+    if (k === 'Tab') return;
+    if (k === 'Escape') {
+      e.preventDefault();
+      items.at(-1).click();
+      return;
+    }
+    if (num >= 1 && num <= items.length) {
+      e.preventDefault();
+      items[num - 1].click();
+      return;
+    }
+    if (action) {
+      e.preventDefault();
+      items[Math.max(0, i)].click();
+      return;
+    }
+    if (!arrows.includes(k)) return;
+    e.preventDefault();
+    const columns = items.length > 1 && items[0].offsetTop === items[1].offsetTop ? 2 : 1;
+    const step = {
+      ArrowRight: 1,
+      KeyD: 1,
+      ArrowLeft: -1,
+      KeyA: -1,
+      ArrowDown: columns,
+      KeyS: 1,
+      ArrowUp: -columns,
+      KeyW: -1,
+    }[k];
+    const next = items[(i + step + items.length) % items.length];
+    next.focus({ preventScroll: true });
+    next.scrollIntoView({ block: 'nearest' });
+  }
+  function endTalk() {
+    talkingTo = null;
+    cam.talkX = cam.talkY = undefined;
+    transition('play');
+    updateHUD();
+    save();
+  }
+  function presentHero(complete, back) {
+    transition('panel');
+    tab = 'create';
+    panel.dataset.view = tab;
+    $('heading').textContent = 'Quem é você?';
+    const speaker = conversas.identity(state, talkingTo);
+    $('overline').textContent =
+      (speaker === talkingTo.name && talkingTo.id !== 'lia' ? 'A ' : '') + speaker + ' pergunta';
+    $('content').replaceChildren();
+    returnToTalk = back;
+    charDraft ??= personagem.draft();
+    const field = personagem.form(
+      $('content'),
+      charDraft,
+      (player) => {
+        if (!returnToTalk || state.player) return;
+        panel.close();
+        panel.removeAttribute('data-view');
+        charDraft = returnToTalk = null;
+        complete(player);
+      },
+      resume,
+    );
+    panel.showModal();
+    panel.scrollTop = 0;
+    if (!matchMedia('(pointer:coarse)').matches) field.focus({ preventScroll: true });
+  }
+
+  function say(lines, after, choices, read) {
+    clearChoices();
+    pendingChoices = choices;
+    onRead = read;
     story = lines.slice();
     onFinish = after;
     transition('story');
     advance();
   }
   function advance() {
+    if (!$('choices').hidden || mode !== 'story') return;
     if (!story.length) {
       transition('play');
       if (onFinish) onFinish();
@@ -600,7 +839,17 @@
       speech = despertar.line(person, phrase, elapsed, glance);
       $('story').dataset.voice = person;
     } else delete $('story').dataset.voice;
-    $('speakerName').textContent = person;
+    if (!story.length && onRead) {
+      onRead();
+      onRead = null;
+      updateHUD();
+    }
+    $('speakerName').textContent =
+      talkingTo && person === talkingTo.name
+        ? conversas.identity(state, talkingTo)
+        : person === 'Exilado' && state.player && inVillage()
+          ? state.player.name
+          : person;
     $('phrase').textContent = phrase;
     const face = $('face');
     const portrait =
@@ -619,6 +868,11 @@
         : onFinish === enterCave
           ? 'Entrar  ▸'
           : 'Fechar  ◆';
+    if (!story.length && pendingChoices) {
+      const options = typeof pendingChoices === 'function' ? pendingChoices() : pendingChoices;
+      pendingChoices = null;
+      openChoices(options);
+    } else if (talkingTo && cam.talkX === undefined) frameTalk();
   }
 
   // As ilustrações mais pesadas só são requisitadas ao examinar a caverna.
@@ -693,7 +947,7 @@
     }
     speech = null;
     if (!ready) {
-      if (map !== vila) valley?.pause();
+      if (!inVillage()) valley?.pause();
       transition('play');
       resize();
       notice('A cena não carregou. Tente de novo pelo diário.');
@@ -753,8 +1007,8 @@
   }
   function villageOptions() {
     if (!state.rescued) return;
-    btn(map === vila ? 'Rever a saída da tenda' : 'Seguir para a vila', enterVillage);
-    if (map === vila && !previewVillage)
+    btn(inVillage() ? 'Rever a saída da tenda' : 'Seguir para a vila', enterVillage);
+    if (inVillage() && !previewVillage)
       btn('Explorar a mata antes da queda', () => {
         resume();
         setMap(mata);
@@ -791,10 +1045,7 @@
         if (state.rescued) return enterCave();
         say(
           [
-            [
-              'Exilado',
-              'Três pedras empilhadas… E olha como a rocha está gasta. Alguém passa por aqui.',
-            ],
+            ['Exilado', 'Três pedras empilhadas… E olha como a rocha está gasta. Alguém passa por aqui.'],
             ['Exilado', 'Parece seco lá dentro. Vai ser um ótimo abrigo por enquanto.'],
           ],
           enterCave,
@@ -815,15 +1066,20 @@
     $('act').hidden = true;
     $('notice').hidden = true;
     if (dist(o, hero) > 8) hero.d = direction(o.x - hero.x, o.y - hero.y);
-    if (map === vila) {
-      if (!o.name) return notice(o.message);
-      talkingTo = o;
-      say(vila.dialogue(o.id, state), () => {
-        talkingTo = null;
-        if (o.id === 'lia') state.metLia = true;
-        save();
-      });
-      return;
+    if (inVillage()) {
+      if (o.id === 'entrada' || o.id === 'voltar') return passDoor();
+      if (o.name) {
+        talkingTo = o;
+        conversas.start(o, state, {
+          speak: (lines, options, done) => say(lines, null, options, done),
+          create: presentHero,
+          leave: endTalk,
+          save,
+        });
+        return;
+      }
+      if (map === enfermaria) return examine(o.id);
+      return notice(o.message);
     }
     if (map === mata) return exploreForest(o);
     if (o.index !== undefined) {
@@ -957,6 +1213,14 @@
     return el;
   }
   function resume() {
+    if (returnToTalk) {
+      const back = returnToTalk;
+      returnToTalk = null;
+      panel.close();
+      panel.removeAttribute('data-view');
+      back();
+      return;
+    }
     const leavingFilm = showingMovie;
     showingMovie = false;
     speech = null;
@@ -972,6 +1236,7 @@
   function show(view) {
     transition('panel');
     tab = view;
+    panel.dataset.view = view;
     $('content').replaceChildren();
     const top = (title, cap = 'Maré do Exílio') => {
       $('heading').textContent = title;
@@ -997,25 +1262,32 @@
             notice('Tela cheia indisponível.');
           }
         });
-      if (!previewVillage) btn('Recomeçar', () => show('reset'), 'plain');
+      btn(previewVillage ? 'Recomeçar teste da vila' : 'Recomeçar', () => show('reset'), 'plain');
     } else if (view === 'reset') {
       top('Voltar ao início?');
       words(
-        previewForest
-          ? 'Apenas o progresso do teste da mata será apagado. A partida principal fica intacta.'
-          : 'O progresso desta partida será apagado neste navegador.',
+        previewVillage
+          ? 'Só a ficha e o progresso do teste da vila serão apagados. A campanha principal fica intacta.'
+          : previewForest
+            ? 'Apenas o progresso do teste da mata será apagado. A partida principal fica intacta.'
+            : 'O progresso desta partida será apagado neste navegador.',
       );
       btn('Manter partida', resume, 'primary');
-      btn(previewForest ? 'Recomeçar na mata' : 'Recomeçar na praia', () => {
-        state = previewForest ? forestTest() : initial();
-        setMap(previewForest ? mata : praia);
-        Object.assign(hero, previewCave ? { x: state.x, y: state.y, d: state.d } : map.spawn);
-        clock = 0;
-        updateHUD();
-        save();
-        resume();
-        resize();
-      });
+      btn(
+        previewVillage ? 'Recomeçar na vila' : previewForest ? 'Recomeçar na mata' : 'Recomeçar na praia',
+        () => {
+          state = previewVillage ? villageTest() : previewForest ? forestTest() : initial();
+          charDraft = null;
+          setMap(previewVillage ? vila : previewForest ? mata : praia);
+          if (previewVillage && enabled) forestAmbience();
+          Object.assign(hero, previewCave ? { x: state.x, y: state.y, d: state.d } : map.spawn);
+          clock = 0;
+          updateHUD();
+          save();
+          resume();
+          resize();
+        },
+      );
     } else if (view === 'help') {
       top('Controles');
       words(
@@ -1025,28 +1297,60 @@
         'Toque no chão para ir até lá ou em um objeto para examiná-lo. Arraste o direcional até a borda para correr. A seta na borda indica o próximo objetivo. Toque nela para avançar nessa direção.',
       );
       words(
-        'J abre o diário, P mostra os movimentos, M alterna o som e Esc pausa. O progresso é salvo neste navegador quando disponível.',
+        'Nas conversas, toque numa resposta ou use as setas e Enter. J abre o diário, P abre a ficha, M alterna o som e Esc pausa. O progresso é salvo neste navegador quando disponível.',
       );
       btn('Voltar', () => show('menu'), 'primary');
     } else if (view === 'journal') {
-      top('Diário do exilado', $('when').textContent);
+      top(state.player ? 'Diário de ' + state.player.name : 'Diário do exilado', $('when').textContent);
       words(
-        map === vila
-          ? state.metLia
-            ? 'Reconheci a voz da Lia. Foi ela que correu atrás da curandeira. A Nara ficou comigo no vale.'
-            : 'Acordei na tenda do meio. Tem uma elfa sentada na escadaria. Acho que a vi no vale.'
-          : state.rescued
-            ? 'Caí na gruta da encosta e fui parar no fundo de um vale, no centro da ilha. Duas colhedoras me encontraram. Lia foi buscar ajuda. Nara ficou comigo.'
-            : state.crossed
-              ? 'A trilha dobra para oeste depois da ponte. Talvez encontre um abrigo entre as rochas.'
-              : state.ribbon
-                ? 'A linha vermelha da pena também aparece nos marcos da trilha. Há uma ponte a leste.'
-                : state.end
-                  ? 'As vozes sumiram. Segui as pegadas para dentro da mata em busca de um lugar seco.'
-                  : state.fire
-                    ? 'Na terceira manhã ouvi um canto na mata. Vi pegadas descalças entre a fogueira e as dunas.'
-                    : 'Me jogaram na água perto da praia. Quando consegui ficar de pé, o barco já ia longe. Preciso de três feixes de lenha seca e da pederneira que deixei na bolsa.',
+        map === enfermaria
+          ? 'Foi aqui que acordei. Reconheci o desenho na almofada. A lona ao sul dá para a vila.'
+          : map === vila
+            ? state.metLia
+              ? 'Reconheci a voz da Lia. Foi ela que correu atrás da curandeira. A Nara ficou comigo no vale.'
+              : 'Acordei na tenda do meio. Tem uma elfa sentada na escadaria. Acho que a vi no vale.'
+            : state.rescued
+              ? 'Caí na gruta da encosta e fui parar no fundo de um vale, no centro da ilha. Duas colhedoras me encontraram. Lia foi buscar ajuda. Nara ficou comigo.'
+              : state.crossed
+                ? 'A trilha dobra para oeste depois da ponte. Talvez encontre um abrigo entre as rochas.'
+                : state.ribbon
+                  ? 'A linha vermelha da pena também aparece nos marcos da trilha. Há uma ponte a leste.'
+                  : state.end
+                    ? 'As vozes sumiram. Segui as pegadas para dentro da mata em busca de um lugar seco.'
+                    : state.fire
+                      ? 'Na terceira manhã ouvi um canto na mata. Vi pegadas descalças entre a fogueira e as dunas.'
+                      : 'Me jogaram na água perto da praia. Quando consegui ficar de pé, o barco já ia longe. Preciso de três feixes de lenha seca e da pederneira que deixei na bolsa.',
       );
+      if (inVillage()) {
+        if (map === vila && state.visitedRoom && !conversas.saw(state, 'cura', 'who'))
+          words('A curandeira trabalha perto da bancada, na tenda do meio.');
+        if (!state.player)
+          words(
+            'Posso me apresentar a qualquer uma das elfas. Depois, é só tocar no meu retrato para consultar a ficha.',
+          );
+        if (state.talk.some((tag) => tag.endsWith('.out')))
+          words('A trilha para a costa passa pelo portão a leste. A guarda espera a patrulha voltar.');
+        if (conversas.saw(state, 'guarda', 'clue'))
+          words('Dois passos e um arrasto. O que ronda a cerca parece estar mancando.');
+        if (conversas.saw(state, 'cura', 'special'))
+          words('Eu estava cantarolando quando cheguei ao vale. A mesma melodia que ouvi na praia.');
+        if (state.examined.includes('copo') && conversas.saw(state, 'cura', 'story'))
+          words('A Nara achou meus óculos. Agora enxergo o fio que prende a haste.');
+        words('Caminhar até', '', 'h2');
+        for (const o of active()) {
+          if (!o.name && !['entrada', 'voltar'].includes(o.id)) continue;
+          const label = o.name
+            ? conversas.identity(state, o) +
+              ' · ' +
+              { lia: 'escadaria', guarda: 'portão', arqueira: 'palácio', cura: 'bancada' }[o.id]
+            : o.action;
+          btn(label, () => {
+            resume();
+            navigate(o.x, o.y, o);
+          });
+        }
+      }
+
       words('Inventário', '', 'h2');
       const item = (n, title) => {
         const row = words('', 'item', 'div'),
@@ -1072,7 +1376,35 @@
         });
       btn('Voltar ao jogo', resume, 'primary');
     } else if (view === 'preview') {
-      top('O exilado', '20 anos · Humano');
+      top(state.player?.name || 'O exilado', '20 anos · Humano');
+      if (state.player) {
+        personagem.rows($('content'), state.player.stats);
+        btn('Ver movimentos', () => show('poses'));
+        btn('Voltar ao jogo', resume, 'primary');
+      } else {
+        if (inVillage())
+          words(
+            'Fale com uma das elfas e se apresente para escolher seu nome e distribuir quatro pontos.',
+          );
+        animations();
+      }
+    } else if (view === 'poses') {
+      top('Movimentos', state.player?.name);
+      animations();
+    } else if (view === 'cavePreview') {
+      top('A gruta', 'Dia 3 · Mata das Vigias');
+      words('A pedra está gasta. Alguém passa por aqui. Pelo menos lá dentro eu vou dormir no seco.');
+      btn(
+        'Entrar com som',
+        () => {
+          audioSwitch(true);
+          enterCave();
+        },
+        'primary',
+      );
+      btn('Entrar sem som', enterCave);
+    }
+    function animations() {
       const wrap = words('', 'preview', 'div'),
         viewCanvas = document.createElement('canvas');
       viewCanvas.width = 144;
@@ -1102,19 +1434,8 @@
         ),
       );
       update();
-      btn('Voltar ao jogo', resume, 'primary');
-    } else if (view === 'cavePreview') {
-      top('A gruta', 'Dia 3 · Mata das Vigias');
-      words('A pedra está gasta. Alguém passa por aqui. Pelo menos lá dentro eu vou dormir no seco.');
-      btn(
-        'Entrar com som',
-        () => {
-          audioSwitch(true);
-          enterCave();
-        },
-        'primary',
-      );
-      btn('Entrar sem som', enterCave);
+      if (view === 'poses') btn('Voltar à ficha', () => show('preview'));
+      else btn('Voltar ao jogo', resume, 'primary');
     }
     if (!panel.open) panel.showModal();
     panel.scrollTop = 0;
@@ -1160,6 +1481,10 @@
       audioSwitch(!enabled);
       return;
     }
+    if (mode === 'story' && !$('choices').hidden) {
+      choiceKey(e, action);
+      return;
+    }
     if (mode === 'story' && (action || k === 'Escape')) {
       e.preventDefault();
       advance();
@@ -1190,7 +1515,10 @@
     if (k === 'KeyJ') show('journal');
     if (k === 'KeyP') show('preview');
     if (k === 'KeyM') audioSwitch(!enabled);
-    if (k === 'Escape') show('menu');
+    if (k === 'Escape') {
+      e.preventDefault();
+      show('menu');
+    }
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
   window.addEventListener('blur', () => {
@@ -1240,8 +1568,8 @@
     const x = cam.x + (cam.w * e.clientX) / innerWidth,
       y = cam.y + (cam.h * e.clientY) / innerHeight;
     let obj = active().find((o) =>
-      map === vila
-        ? vila.hit(o, x, y)
+      inVillage()
+        ? map.hit(o, x, y)
         : (o.lift &&
             abs(x - o.x) < (o === sites.gruta ? 94 : 46) &&
             y > o.y - o.lift - 20 &&
@@ -1265,7 +1593,12 @@
   }
   function footfall(dx, dy) {
     if (map !== praia) {
-      effect(map === mata && mata.deck(hero.x, hero.y) ? 168 : 94, 0.072, 0.035);
+      const hush = inVillage() ? (state.player?.stats.furtividade ?? 1) - 1 : 0;
+      effect(
+        map === mata && mata.deck(hero.x, hero.y) ? 168 : 94,
+        0.072,
+        (map === enfermaria ? 0.021 : 0.035) * (1 - 0.16 * hush),
+      );
       return;
     }
     let f = hero.frame < 12 ? -1 : 1;
@@ -1315,12 +1648,11 @@
     clock += dt;
     if (surf && enabled) {
       const coast = map !== praia ? 0 : clamp((hero.y - 440) / 1890, 0, 1);
-      surf.gain.value =
-        map === vila
-          ? 0
-          : (0.008 + coast * coast * 0.055) *
-            (0.77 - 0.24 * sin(clock * 1.03) + 0.14 * sin(clock * 0.59) ** 2);
-      music.volume = 0.16 - 0.12 * coast;
+      surf.gain.value = inVillage()
+        ? 0
+        : (0.008 + coast * coast * 0.055) *
+          (0.77 - 0.24 * sin(clock * 1.03) + 0.14 * sin(clock * 0.59) ** 2);
+      music.volume = map === enfermaria ? 0.105 : 0.16 - 0.12 * coast;
     }
     if (showUntil && clock > showUntil) {
       $('notice').hidden = true;
@@ -1356,7 +1688,8 @@
       dx /= mag;
       dy /= mag;
       hero.d = direction(dx, dy);
-      const speed = min(limit, (sprint ? 222 : 119) * dt),
+      const agility = inVillage() ? (state.player?.stats.agilidade ?? 1) - 1 : 0;
+      const speed = min(limit, (sprint ? 222 + 9 * agility : 119) * dt),
         x = hero.x,
         y = hero.y;
       const x1 = x + dx * speed,
@@ -1387,7 +1720,11 @@
       $('act').hidden = !near;
       if (near)
         $('act').querySelector('span').textContent =
-          near === camp && !state.fire && state.flint && count() === 3 ? 'Acender fogo' : near.action;
+          near.name && conversas.identity(state, near) !== near.name
+            ? 'Falar com ' + conversas.identity(state, near)
+            : near === camp && !state.fire && state.flint && count() === 3
+              ? 'Acender fogo'
+              : near.action;
     }
 
     follow(dt);
@@ -1425,9 +1762,9 @@
   function follow(dt) {
     // Deixa as duas figuras acima do balão, inclusive em celulares deitados.
     const k = dt ? 1 - Math.exp(-8.6 * dt) : 1;
-    if (map === vila && (talkingTo || cam.zoom !== 1)) {
+    if (inVillage() && (talkingTo || cam.zoom !== 1)) {
       // Mantém a posição do toque em coordenadas do mundo durante a aproximação.
-      const targetZoom = talkingTo ? 1.35 : 1;
+      const targetZoom = talkingTo ? (map === enfermaria ? 1.12 : 1.35) : 1;
       const z = cam.zoom + (targetZoom - cam.zoom) * k;
       cam.zoom = abs(z - targetZoom) < 0.001 ? targetZoom : z;
       const w = cam.baseW / cam.zoom,
@@ -1438,7 +1775,25 @@
       cam.h = h;
     }
     const centerX = talkingTo ? (hero.x + talkingTo.x) / 2 : hero.x;
-    const tx = clamp(centerX - cam.w * 0.5, 0, map.width - cam.w);
+    const targetLeft = centerX - cam.w * (talkingTo ? (cam.talkX ?? 0.5) : 0.5);
+    const talkTop = talkingTo && max(hero.y, talkingTo.y) - cam.h * (cam.talkY ?? 0.45);
+    if (map === enfermaria) {
+      // Em paisagem enquadramos a tenda inteira. Na vertical, a câmera acompanha
+      // o jogador até as extremidades, sem pôr a saída embaixo do direcional.
+      const targetX =
+        talkingTo && cam.talkX !== 0.5
+          ? targetLeft
+          : cam.w >= map.width + 24
+            ? (map.width - cam.w) / 2
+            : clamp(centerX - cam.w / 2, -12, map.width + 12 - cam.w);
+      const center = (map.height - cam.h) / 2;
+      const targetY = talkingTo ? talkTop : center;
+      cam.x += (targetX - cam.x) * k;
+      cam.y += (targetY - cam.y) * k;
+      return;
+    }
+
+    const tx = clamp(targetLeft, 0, map.width - cam.w);
     // Amplia a vista do rochedo na aproximação e dá espaço à fala na entrada.
     const look =
       map === mata && mode === 'play'
@@ -1448,32 +1803,31 @@
       map === vila
         ? cam.h * (0.57 + 0.195 * clamp((1380 - hero.y) / 340, 0, 1))
         : cam.anchor + look * (cam.h * 0.702 - cam.anchor);
-    const ty = clamp(
-      talkingTo
-        ? max(hero.y, talkingTo.y) - cam.h * (innerHeight <= 540 ? 0.42 : 0.52)
-        : hero.y - anchor,
-      0,
-      map.height - cam.h,
-    );
+    const ty = clamp(talkingTo ? talkTop : hero.y - anchor, 0, map.height - cam.h);
     cam.x = clamp(cam.x + (tx - cam.x) * k, 0, map.width - cam.w);
     cam.y = clamp(cam.y + (ty - cam.y) * k, 0, map.height - cam.h);
   }
   function resize() {
     const ratio = innerWidth / innerHeight;
-    const h = min(
-      map.width / ratio,
-      map === vila
-        ? ratio < 0.7
-          ? 1040
-          : ratio >= 1.95
-            ? 798
-            : 912
-        : ratio < 0.69
-          ? 952
-          : ratio >= 1.9 && innerHeight < 540
-            ? 736
-            : 804,
-    );
+    const h =
+      map === enfermaria
+        ? ratio < 0.85
+          ? Math.min(820, Math.max(580, 345 / ratio))
+          : Math.max(500, Math.min(615, 733 / ratio))
+        : min(
+            map.width / ratio,
+            map === vila
+              ? ratio < 0.7
+                ? 1040
+                : ratio >= 1.95
+                  ? 798
+                  : 912
+              : ratio < 0.69
+                ? 952
+                : ratio >= 1.9 && innerHeight < 540
+                  ? 736
+                  : 804,
+          );
     cam = {
       zoom: 1,
       baseW: h * ratio,
@@ -1489,6 +1843,7 @@
     const filmScale = showingMovie || mode === 'tent' ? min(2, 1600 / cam.w, max(1, 900 / cam.w)) : 1;
     screen.width = round(cam.w * filmScale);
     screen.height = round(cam.h * filmScale);
+    if (talkingTo) frameTalk();
     follow(0);
     if (images[0]?.width && (mode === 'panel' || mode === 'story' || showingMovie)) draw();
   }
@@ -1739,7 +2094,7 @@
     objects.sort((a, b) => a.y - b.y);
     for (const o of objects) {
       if (o === hero) renderHero();
-      else if (map === vila && o.name) vila.drawResident(ctx, o, t, talkingTo === o);
+      else if (inVillage() && o.name) vila.drawResident(ctx, o, t, talkingTo === o);
       else if (o.sprite) praia.drawObject(ctx, o, hero, t);
       else drawItem(o);
     }
@@ -1748,8 +2103,10 @@
       ctx.fillStyle = '#71695814';
       ctx.fillRect(cam.x, cam.y, cam.w, cam.h);
     }
-    if (map === vila) {
-      if (mode === 'play') for (const o of interactions) if (o.name) hint(o, false);
+    if (inVillage()) {
+      if (mode === 'play')
+        for (const o of interactions)
+          if (o.name || o.id === 'entrada' || map === enfermaria) hint(o, false);
     } else for (const o of interactions) hint(o, o === focus);
     if (mode === 'exit' && elapsed < 0.52) {
       ctx.fillStyle = 'rgba(255,239,203,' + (1 - elapsed / 0.52) ** 2 + ')';

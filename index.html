@@ -4,12 +4,13 @@
     <meta charset="utf-8" />
     <meta
       name="viewport"
-      content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no,interactive-widget=resizes-content"
     />
     <meta name="theme-color" content="#102833" />
     <title>Maré do Exílio • Praia do Sul</title>
     <link rel="icon" href="assets/rosto.png?v=gruta1" />
-    <link rel="stylesheet" href="estilo.css?v=encontro1" />
+    <link rel="stylesheet" href="estilo.css?v=vale4" />
+    <link rel="stylesheet" href="conversa.css?v=vale4" />
   </head>
   <body>
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
@@ -84,6 +85,7 @@
           <kbd>E</kbd><svg><use href="#star" /></svg><span></span>
         </button>
       </div>
+      <div id="passage" hidden></div>
       <button id="skipTent" hidden aria-label="Pular cena da tenda">Pular <span aria-hidden="true">❯</span></button>
       <div id="veil" hidden><span>Dia 3</span><strong>Um canto na mata</strong></div>
       <div id="loading">Maré do Exílio<small>Preparando a ilha…</small></div>
@@ -105,6 +107,7 @@
             ><strong id="speakerName"></strong><span id="phrase"></span><small id="next"></small
           ></span>
         </button>
+        <div id="choices" role="group" aria-label="Respostas" hidden></div>
       </div>
     </main>
     <script src="cenario.js?v=gruta1"></script>
@@ -114,8 +117,11 @@
     <script src="mata.js?v=gruta1"></script>
     <script src="despertar.js?v=vale1"></script>
     <script src="desfiladeiro.js?v=vale1"></script>
-    <script src="vila.js?v=encontro1"></script>
+    <script src="vila.js?v=vale4"></script>
     <script src="amanhecer.js?v=encontro1"></script>
-    <script src="jogo.js?v=encontro1"></script>
+    <script src="tenda.js?v=vale4"></script>
+    <script src="personagem.js?v=vale4"></script>
+    <script src="conversas.js?v=vale4"></script>
+    <script src="jogo.js?v=vale4"></script>
   </body>
 </html>

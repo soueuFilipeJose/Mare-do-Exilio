@@ -28,9 +28,28 @@ Ao despertar na tenda central, o exilado ajusta os óculos e afasta a lona. Voc�
 
 Passe entre as tendas e siga as marcas no chão. A trilha do norte sobe até o palácio escavado no morro. A leste, a paliçada protege a entrada do vale. É possível chegar aos dois acessos e examinar as portas. Ambos permanecem fechados nesta versão. Pelas frestas das estacas dá para ver a trilha do outro lado.
 
-**Lia**, a colhedora que buscou ajuda no vale, está limpando mangas no primeiro degrau do palácio. A **guarda** vigia o portão com uma lança. Toque em uma delas ou aproxime-se e pressione **E**. Quando terminar de falar com Lia, converse com ela mais uma vez.
+**Lia**, a colhedora que buscou ajuda no vale, está limpando mangas no primeiro degrau do palácio. **Ayla** faz a vigia com o arco mais acima. A guarda de lança fica em frente ao portão e **Mira**, a curandeira, trabalha na tenda central. O diário permite caminhar até cada uma das elfas do mapa atual.
 
-O [atalho da tenda](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=tenda) começa pela cena e o [atalho da vila](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3) abre direto na exploração. Os dois usam uma partida de teste separada da campanha. Para pular a cena, use **Pular** ou **Espaço**. Para assistir novamente, escolha **Rever a saída da tenda** no menu de pausa.
+Toque na abertura da tenda central ou use **E** perto da lona para entrar. Explore a sala, examine o copo, a cama e as ervas. Para voltar à vila, use o tapete na saída ao sul.
+
+### Conversas e ficha
+
+Pergunte quem é a elfa ou escolha **Me apresentar**. Quando ela perguntar seu nome, escolha **Dizer meu nome**. Também dá para adiar a resposta e voltar ao assunto depois. As perguntas já feitas ficam marcadas. Cada elfa se lembra de você separadamente.
+
+Escolha um nome de até 18 caracteres e distribua quatro pontos. Os seis atributos começam em 1 e chegam até 5. Use **+** e **−** para ajustar antes de confirmar. O retrato no canto superior esquerdo abre a ficha salva. A partir de 2, cada atributo libera uma interação especial com uma das elfas depois da apresentação.
+
+| Atributo | Efeito nesta versão |
+| --- | --- |
+| Agilidade | Corrida mais rápida na vila e um reflexo a tempo de ajudar Lia |
+| Carisma | Uma chance de descobrir o nome da guarda |
+| Força | Ajudar Ayla a encordoar o arco |
+| Vontade | Tentar recuperar uma lembrança da queda com Mira |
+| Furtividade | Passos mais silenciosos e uma pista perto da cerca |
+| Afinidade | Uma conversa mais íntima com Lia sobre o resgate |
+
+[Começar pelo despertar](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=tenda) · [Entrar na tenda de cura](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=interior) · [Continuar o teste da vila](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3)
+
+Os três atalhos usam o mesmo salvamento de teste, separado da campanha. No menu de pausa, **Rever a saída da tenda** mantém a ficha e **Recomeçar teste da vila** permite testar outra distribuição de pontos depois de confirmar. Para pular a cena, toque em **Pular** ou pressione **Espaço**.
 
 ## Controles
 
@@ -40,7 +59,8 @@ O [atalho da tenda](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&
 | Correr | Segure Shift ao andar | Arraste até a borda do direcional ou toque longe |
 | Investigar e conversar | E, Espaço ou Enter | Toque no objeto, na ação ou na fala |
 | Diário e itens | J | Livro |
-| Inspecionar as animações | P | Retrato |
+| Escolher resposta | Setas e Enter, ou a tecla do número | Toque na resposta |
+| Ficha e movimentos | P | Retrato |
 | Ativar ou silenciar o som | M | Alto-falante |
 | Pausar | Esc | Pausa |
 
@@ -69,15 +89,16 @@ Após extrair o ZIP, abra `index.html` com a pasta `assets` ao lado. Também é 
 - `assets/praia/areia.png` é a textura de 640 × 640 da praia. Ela se repete nas duas direções. As árvores, pedras, plantas, madeiras, conchas e peças interativas ficam em PNGs separados na [pasta da praia](assets/praia).
 - `cenario.js` distribui as peças, ajusta as proporções e gera as colisões. Em `add('graveto', 682, 752, 40)`, os dois primeiros números indicam a posição na grade e o último define a largura em pixels do mundo. A altura acompanha a proporção do arquivo. Ao trocar uma peça, mantenha a transparência e a posição da base.
 - `praia.js` define a área de 4.992 × 3.328 unidades, desenha o chão, as sombras, a vegetação e o mar animado. A grade de posições usa um passo de 3,25 unidades. Esse passo se aplica às coordenadas. Os objetos preservam sua resolução. A arte da Enseada do Véu continua em `assets/enseada.webp` para uso futuro.
-- `mata.js` define as trilhas, o riacho, a ponte, a caverna e os pontos de interação do mapa de 3.456 × 3.456. As texturas WebP e os objetos PNG ficam em [assets/mata](assets/mata). O jogo carrega os recursos novos na primeira entrada na mata. Os três mapas compartilham a função de composição de objetos e o cache de terreno.
+- `mata.js` define as trilhas, o riacho, a ponte, a caverna e os pontos de interação do mapa de 3.456 × 3.456. As texturas WebP e os objetos PNG ficam em [assets/mata](assets/mata). O jogo carrega os recursos novos na primeira entrada na mata. Os três mapas externos compartilham a função de composição de objetos e o cache de terreno.
 - `desfiladeiro.js` controla a caminhada, a câmera, a queda e o som das pedras. O apagão acontece enquanto o exilado ainda escorrega. As imagens da sequência são carregadas na entrada da gruta ou ao abrir o atalho da cena.
 - `despertar.js` contém as falas em `lines` e anima a visão do exilado, as folhas, as mechas, os olhares e a articulação das bocas sobre [a arte do vale](assets/mata/colheita.webp). Os recortes das duas figuras ficam em memória durante a cena. O ambiente sonoro fica em [vale.mp3](assets/mata/vale.mp3).
 - `vila.js` define o mapa de 2.496 × 2.496 unidades. O desenho dos caminhos também controla a distribuição de plantas e pedras. A curva da paliçada define o limite para a caminhada. O morro, as estacas, as tendas e os suportes de armas são peças independentes em [assets/vila](assets/vila).
 - `amanhecer.js` anima os olhos, as mãos, a armação dos óculos e a lona. A prancha `olhar.webp` contém os 80 quadros da abertura dos olhos, da piscada e da mudança de foco. A caminhada final usa a mesma folha de movimento da exploração.
-- As falas e as posições das duas elfas ficam em `vila.js`. As folhas de movimento usam 24 quadros por ciclo. Lia tem uma pose adicional para a conversa. Os retratos só aparecem nos diálogos, junto ao nome de quem fala.
+- `tenda.js` define a tenda de cura, a área em que é possível andar, as interações e a luz da lamparina. As posições das elfas estão em `vila.js` e `tenda.js`. As folhas de movimento usam 24 quadros por ciclo. Lia tem uma pose adicional para a conversa.
+- `conversas.js` reúne falas, condições e memória dos encontros. `personagem.js` define os atributos, a distribuição de pontos e a validação da ficha ao carregar uma partida.
 - `vento.js` controla o ritmo e a flexibilidade das plantas em `profiles`. Para substituir um dos três modelos de coqueiro, ajuste também os contornos e os eixos das folhas em `palmas` e `troncos`. As coordenadas estão em pixels da imagem original.
 - `ondas.js` calcula a parte visível do mar. Pelo site, esse cálculo roda em um Web Worker. Ao abrir o arquivo localmente, o jogo executa a mesma simulação na página.
 - `jogo.js` contém a navegação, os controles, as interações e a lógica de exploração. As conexões entre células são calculadas ao carregar o cenário. As colisões ficam na base dos objetos, mesmo com as folhas em movimento.
-- `estilo.css` define o diário, os diálogos e a interface responsiva.
+- `estilo.css` e `conversa.css` definem o diário, os diálogos e a interface responsiva.
 - `tools/modelo.png` é o desenho de referência. Para regenerar as quatro folhas e o retrato, instale Node.js 22 ou mais recente e rode `npm install --no-save @napi-rs/canvas sharp` seguido de `node tools/atlas.cjs`. Isso substitui os PNGs gerados.
 - Os recursos visuais e a trilha instrumental foram criados para esta demonstração com auxílio de IA. As fontes Cinzel e Source Sans 3 acompanham suas licenças em [assets/fonts](assets/fonts).

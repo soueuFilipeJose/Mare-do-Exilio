@@ -19,6 +19,8 @@ const vila = (() => {
     'guarda',
     'rosto-lia',
     'rosto-guarda',
+    'arqueira',
+    'rosto-arqueira',
   ];
   // No atalho da vila carregamos apenas as peças reutilizadas dos outros mapas.
   const praiaSprites = [
@@ -59,6 +61,30 @@ const vila = (() => {
       message: 'Uma tranca pesada mantém o portão fechado.',
     },
     {
+      id: 'entrada',
+      x: 940,
+      y: 1955,
+      radius: 97,
+      lift: 173,
+      half: 61,
+      action: 'Entrar na tenda',
+    },
+    {
+      id: 'arqueira',
+      name: 'Arqueira',
+      x: 1038,
+      y: 1038,
+      radius: 101,
+      lift: 105,
+      half: 32,
+      w: 46,
+      h: 112,
+      pivot: 22,
+      flip: true,
+      columns: 6,
+      action: 'Falar com a arqueira',
+    },
+    {
       id: 'lia',
       name: 'Lia',
       x: 786,
@@ -88,30 +114,6 @@ const vila = (() => {
     },
   ];
   const residents = places.filter((o) => o.name);
-  // A primeira conversa começa onde a de Lia e Nara terminou no vale.
-  function dialogue(id, state) {
-    if (id === 'lia')
-      return state.metLia
-        ? [
-            ['Lia', 'Descobri outra coisa sobre essas suas orelhas.'],
-            ['Exilado', 'Lá vem…'],
-            ['Lia', 'Até que elas seguram bem os óculos.'],
-          ]
-        : [
-            ['Lia', 'Já de pé? A curandeira jurou que você ia dormir até amanhã.'],
-            ['Exilado', 'Você é a Lia, né? Reconheci a voz.'],
-            ['Lia', 'Ah, não… Você ouviu a parte das orelhas?'],
-            ['Exilado', 'Ouvi. Também ouvi você correndo pra buscar ajuda. Obrigado.'],
-            ['Lia', 'Tropecei no cesto na volta. Olha só como ficaram as mangas.'],
-            ['Exilado', 'Acho que cheguei aqui mais amassado que elas.'],
-            ['Lia', 'Chegou mesmo. Senta aqui um pouquinho. Assim que eu limpar essa, a gente divide.'],
-          ];
-    return [
-      ['Guarda', 'Pode olhar pelas frestas. Só não mexa na tranca.'],
-      ['Exilado', 'Tem alguma coisa lá fora?'],
-      ['Guarda', 'Ouvi uns galhos quebrando perto da cerca. Por enquanto, é melhor ficar deste lado.'],
-    ];
-  }
   const tents = [
     ['abrigo', 417, 1932, 364],
     ['tenda', 940, 1950, 394],
@@ -597,9 +599,16 @@ const vila = (() => {
     const cycle = t % 3.42;
     let frame;
     if (n.id === 'lia') frame = talking ? 24 : cycle < 2.64 ? floor((cycle * 24) / 1.32) % 24 : 0;
-    else frame = floor(((t % 3.8) * 24) / 3.8);
+    else {
+      const duration = n.id === 'arqueira' ? 4.1 : n.id === 'cura' ? 3.67 : 3.8;
+      frame = floor(((t % duration) * 24) / duration);
+    }
     const { w, h, columns, left, top } = n;
     g.save();
+    if (n.flip) {
+      g.translate(2 * left + w, 0);
+      g.scale(-1, 1);
+    }
     g.imageSmoothingEnabled = true;
     g.drawImage(
       assets[n.id],
@@ -640,7 +649,6 @@ const vila = (() => {
     prepare,
     draw,
     drawResident,
-    dialogue,
     walkable,
     hit,
     weather: mata.weather,
