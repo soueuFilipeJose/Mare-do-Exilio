@@ -6,7 +6,7 @@ const conversas = (() => {
       hello: 'Já de pé? A curandeira jurou que você ia dormir até amanhã.',
       again: 'Guardei a manga mais bonita pra você. Vai querer metade ou vai querer a minha metade também?',
       who: [
-        'Sou a Lia. Eu e a Nara colhemos fruta no vale. O que tá maduro vai pra cozinha. O resto a gente seca pro tempo de chuva.',
+        'Sou a Lia. Eu e a Nara colhemos fruta no vale. O que tá maduro vai pro refeitório. O resto a gente seca pro tempo de chuva.',
         'Essa aqui eu guardei pra você. A casca amassou um pouco na correria.',
       ],
       ask: 'Passei a noite te chamando de “moço”. Como é que você se chama?',
@@ -147,6 +147,41 @@ const conversas = (() => {
       ],
     },
   };
+  // As respostas só aparecem depois da segunda parte da audiência.
+  const afterCourt = {
+    guarda: [
+      'E se a patrulha pedir ajuda?',
+      [
+        'Ainda ontem eu teria reconhecido as três pela voz. Hoje, eu espero o sinal.',
+        ['Exilado', 'Que sinal?'],
+        'Você aprendeu alguma coisa lá dentro ou quer mesmo que eu diga em voz alta?',
+      ],
+    ],
+    arqueira: [
+      'O que dá pra ver daqui?',
+      [
+        'A curva do rio. Uma das nossas costuma erguer o arco acima das folhas quando passa por ali.',
+        ['Exilado', 'E hoje?'],
+        'Hoje eu tô com o braço dormente de segurar o meu lá em cima.',
+      ],
+    ],
+    lia: [
+      'Quando você me viu na gruta…',
+      [
+        ['Exilado', 'Eu fui mesmo o primeiro homem que você viu?'],
+        'De verdade, sim. Tinha um desenho do meu pai lá em casa. Minha mãe desenhava muito bem.',
+        'Só que ela sempre desenhava ele de costas. Dizia que era mais fácil acertar o cabelo.',
+      ],
+    ],
+    cura: [
+      'O canto pode enganar a gente de novo?',
+      [
+        'Pode. Quando ouvi você cantando, me deu tanta vontade de responder que tive de morder o dedo.',
+        ['Exilado', 'E o que você ouviu?'],
+        'Uma coisa que eu prefiro guardar pra mim. Me ajuda a fechar a tenda antes de sair?',
+      ],
+    ],
+  };
   const clues = {
     lia: {
       skill: 'agilidade',
@@ -246,6 +281,7 @@ const conversas = (() => {
           'Vou contar isso às quatro. Elas vão adorar.',
         ]);
       } else topic('story', v.topic, v.story);
+      if (s.heardIria && afterCourt[id]) topic('iria', ...afterCourt[id]);
       if (!has('intro')) list.push({ id: 'intro', label: 'Me apresentar', run: () => ask([]) });
       else {
         if (s.player.stats[v.skill] >= 2 && !has('special')) topic('special', v.special, v.reply, v.skill);

@@ -5,7 +5,7 @@ const palacio = (() => {
   const W = 1672,
     H = 941,
     C = W / 2,
-    duration = 78;
+    duration = iria.start + iria.length;
   const clamp = (x) => min(1, max(0, x));
   const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
   const step = (t, a, b) => smooth((t - a) / (b - a));
@@ -24,6 +24,7 @@ const palacio = (() => {
     'pena',
     'conselheira',
     'expressoes',
+    ...Object.keys(iria.memories),
   ];
   const turns = {
     arq: 'Arqueira',
@@ -217,6 +218,7 @@ const palacio = (() => {
           : 'Tente se lembrar. Quando ela parou de cantar… chegou a chamar você pelo nome?',
         question,
       ],
+      ...iria.lines(s, history),
     ];
     return lines.map(([start, end, id, text, groups]) => ({
       id,
@@ -818,7 +820,10 @@ const palacio = (() => {
       img.expressoes,
       women[0],
       t,
-      [30.22, 33.76, 37.76, 40.05, 43.83, 48.24, 52.04, 55.02, 59.01],
+      [
+        30.22, 33.76, 37.76, 40.05, 43.83, 48.24, 52.04, 55.02, 59.01, 89.77, 92.37, 165.58, 168.31, 172.42,
+        188.36, 191.43, 207.68, 211.02, 215.43, 218.36, 227.21, 230.97,
+      ],
       current,
       'princess',
     );
@@ -828,7 +833,10 @@ const palacio = (() => {
       img.expressoes,
       women[1],
       t,
-      [31.22, 36.69, 40.23, 46.44, 49.96, 54.45, 58.47],
+      [
+        31.22, 36.69, 40.23, 46.44, 49.96, 54.45, 58.47, 88.73, 91.35, 167.54, 171.62, 188.84, 192.71,
+        208.94, 213.97, 217.42, 228.77, 232.01,
+      ],
       current,
       'sister',
     );
@@ -877,7 +885,18 @@ const palacio = (() => {
       ),
     );
     g.drawImage(img.lira, 230, 200, 490, 450, 230, 200, 490, 450);
-    face(g, img.expressoes, women[4], t, [48.69, 51.98, 54.55, 54.87, 58.63], line, 'sister');
+    face(
+      g,
+      img.expressoes,
+      women[4],
+      t,
+      [
+        48.69, 51.98, 54.55, 54.87, 58.63, 107.12, 110.35, 159.99, 163.42, 193.64, 196.01, 220.48, 224.15,
+        233.41, 237.43,
+      ],
+      line,
+      'sister',
+    );
     g.restore();
     g.save();
     g.translate(1087, 393);
@@ -885,7 +904,15 @@ const palacio = (() => {
     g.translate(-1087, -393 + sin(t * 2.27) * 2);
     g.clip(new Path2D('M873 247L895 123L1011 4H1156L1249 103L1281 188L1228 370L1080 415L973 350Z'));
     g.drawImage(img.lira, 849, 0, 470, 455, 849, 0, 470, 455);
-    face(g, img.expressoes, women[5], t, [49.98, 53.79, 57.75, 59.99], line, 'princess');
+    face(
+      g,
+      img.expressoes,
+      women[5],
+      t,
+      [49.98, 53.79, 57.75, 59.99, 108.72, 112.6, 161.42, 164.24, 194.61, 219.13, 222.87, 225.16, 235.68],
+      line,
+      'princess',
+    );
     g.restore();
     fire(g, t, 106, 368, 1.47);
     light(g, t, 1555, 0, 1.15);
@@ -893,8 +920,10 @@ const palacio = (() => {
     g.restore();
   }
   function warning(g, img, t, current, half) {
-    const k = step(t, 60.93, 63.85);
-    const nod = between(t, 61.52, 62.38, 62.54, 63.68);
+    const since = t - (t >= 182.35 ? 182.35 : t >= 143.2 ? 143.2 : t >= 113.1 ? 113.1 : 60.93);
+    const k = step(since, 0, t < iria.start ? 2.92 : 5.95);
+    const nod =
+      t < iria.start ? between(t, 61.52, 62.38, 62.54, 63.68) : between(since, 1.73, 2.58, 3.14, 4.8);
     const zoom = 1.008 + 0.043 * k;
     g.save();
     g.translate(764 + Math.min(76, (C - half) * 0.28) - k * 5, 313 + 2.1 * k);
@@ -912,7 +941,15 @@ const palacio = (() => {
       ),
     );
     g.drawImage(img.conselheira, 280, 0, 754, 708, 280, 0, 754, 708);
-    face(g, img.expressoes, councillor, t, [61.12], current, 'elder');
+    face(
+      g,
+      img.expressoes,
+      councillor,
+      t,
+      [61.12, 113.5, 116.93, 144.53, 148.05, 183.39, 186.82],
+      current,
+      'elder',
+    );
     g.restore();
     glow(g, 1608, 567, 126 + 14 * sin(t * 9), '#ff8f2845');
     light(g, t, 1510, 0, 0.87);
@@ -920,7 +957,8 @@ const palacio = (() => {
     g.restore();
   }
   function lastShot(g, img, t, current) {
-    const k = step(t, 63.4, 75);
+    const k =
+      t >= 196.55 ? step(t, 196.55, 201.35) : t >= 187.35 ? 1 - step(t, 187.35, 193.3) : step(t, 63.4, 75);
     g.save();
     g.translate(C, 401);
     const z = 1.002 + 0.061 * k;
@@ -940,40 +978,70 @@ const palacio = (() => {
       ),
     );
     g.drawImage(img.resposta, 550, 0, 610, 652, 550, 0, 610, 652);
-    face(g, img.expressoes, women[2], t, [64.94, 68.27, 70.91, 75.54], current, 'princess');
+    face(
+      g,
+      img.expressoes,
+      women[2],
+      t,
+      [
+        64.94, 68.27, 70.91, 75.54, 79.48, 83.03, 86.87, 114.18, 117.64, 183.28, 186.43, 188.3, 191.65,
+        197.22, 200.39,
+      ],
+      current,
+      'princess',
+    );
     g.restore();
-    face(g, img.expressoes, women[3], t, [66.48, 71.52, 74.08], current, 'sister');
+    face(
+      g,
+      img.expressoes,
+      women[3],
+      t,
+      [66.48, 71.52, 74.08, 80.7, 84.7, 114.73, 118.56, 184.22, 187.58, 190.66, 198.43],
+      current,
+      'sister',
+    );
     light(g, t, 1445, 0, 0.79);
     air(g, t, 7, 55);
     g.restore();
   }
+  function firstPlan(t) {
+    return t < 5.08
+      ? 'exterior'
+      : t < 13.57
+        ? 'entrada'
+        : t < 18.64
+          ? 'portas'
+          : t < 29.12
+            ? 'sala'
+            : t < 41.95
+              ? 'audiencia'
+              : t < 47.2
+                ? 'pena'
+                : t < 60.93
+                  ? 'lira'
+                  : t < 63.81
+                    ? 'aviso'
+                    : 'resposta';
+  }
+  const effects = { glow, fire, light, air, leaf, step };
   function render(g, img, lead, t, current) {
     const w = g.canvas.width,
       h = g.canvas.height,
       ratio = w / h;
-    const stage =
-      t < 5.08
-        ? 'exterior'
-        : t < 13.57
-          ? 'entrada'
-          : t < 29.12
-            ? 'sala'
-            : t < 47.2
-              ? 'audiencia'
-              : t < 60.93
-                ? 'lira'
-                : t < 63.81
-                  ? 'aviso'
-                  : 'resposta';
-    const shotWidth = {
-      exterior: 842,
-      entrada: 996,
-      sala: 1184,
-      audiencia: 1170,
-      lira: 1060,
-      aviso: 849,
-      resposta: 938,
-    }[stage];
+    const shot = iria.plan(t - iria.start);
+    const key = shot?.stage ?? firstPlan(t);
+    const stage = key === 'portas' ? 'sala' : key === 'pena' ? 'audiencia' : key;
+    const shotWidth =
+      shot?.width ??
+      {
+        exterior: 842,
+        entrada: 996,
+        sala: 1184,
+        audiencia: 1170,
+        lira: 1060,
+        aviso: 849,
+        resposta: 938,
+      }[stage];
     const sw = max(shotWidth, min(W, H * ratio)),
       scale = min(w / sw, h / H);
     const dh = scale * H,
@@ -999,7 +1067,8 @@ const palacio = (() => {
     g.scale(scale, scale);
     g.translate(-C, 0);
     const archer = lead === 'arqueira';
-    if (stage === 'exterior') {
+    if (iria.memories[stage]) iria.draw(g, img, shot, t - iria.start, effects);
+    else if (stage === 'exterior') {
       g.drawImage(img.exterior, 0, 0, W, H);
       g.fillStyle = '#0f18076b';
       g.fillRect(0, 0, W, H);
@@ -1010,7 +1079,7 @@ const palacio = (() => {
     else if (stage === 'aviso') warning(g, img, t, current, sw / 2);
     else if (stage === 'audiencia') {
       nearThrone(g, img, t, current, sw / 2);
-      testimony(g, img, t, current);
+      if (t < iria.start) testimony(g, img, t, current);
     } else lastShot(g, img, t, current);
     g.restore();
     if (h - dh > 10) {
@@ -1026,7 +1095,13 @@ const palacio = (() => {
       g.fillStyle = edge;
       g.fillRect(0, 0, w, h);
     }
+    const age = t - iria.start;
     const dark = max(
+      // A lembrança do mar começa em luz e acaba no último relato da anciã.
+      between(age, 9.25, 9.79, 9.81, 10.32) * 0.67,
+      between(age, 41.19, 41.59, 41.61, 42.14) * 0.83,
+      between(age, 64.55, 65.18, 65.2, 65.6) * 0.82,
+      step(t, duration - 1.18, duration) * 0.68,
       1 - step(t, 0, 0.45),
       between(t, 4.8, 5.08, 5.09, 5.64),
       between(t, 13.33, 13.57, 13.59, 13.84),
@@ -1038,6 +1113,7 @@ const palacio = (() => {
   }
 
   const descriptions = {
+    ...iria.memories,
     exterior: 'A primeira guarda se aproxima para conduzi-lo ao palácio.',
     entrada: 'A guarda olha para trás entre os túmulos, raízes e tochas da galeria.',
     portas: 'Duas portas de pedra separam as metades de um sol esculpido.',
@@ -1048,47 +1124,90 @@ const palacio = (() => {
     aviso: 'A anciã se volta para o exilado.',
     resposta: 'A princesa estende a mão e olha nos seus olhos.',
   };
-  function load() {
+  function load(continuation) {
     return Promise.all(
-      files.map(
-        (key) =>
-          new Promise((ok, fail) => {
-            const image = new Image();
-            image.onload = () => ok([key, image]);
-            image.onerror = fail;
-            image.src = directory + key + '.webp';
-          }),
-      ),
+      files
+        .filter(
+          (key) =>
+            !continuation || !['entrada', 'convite', 'portas', 'sala', 'elenco', 'pena'].includes(key),
+        )
+        .map(
+          (key) =>
+            new Promise((ok, fail) => {
+              const image = new Image();
+              image.onload = () => ok([key, image]);
+              image.onerror = fail;
+              image.src = directory + key + '.webp';
+            }),
+        ),
     ).then((pairs) => Object.fromEntries(pairs));
   }
-  function create(lead, state, world, finish, leave, replay, switchSound) {
+  function create(
+    lead,
+    state,
+    world,
+    finish,
+    leave,
+    replay,
+    switchSound,
+    continuation = false,
+    checkpoint = () => {},
+  ) {
+    // A prévia da segunda parte inclui a pergunta para que a resposta faça sentido.
+    const cue = continuation ? 68.9 : 0;
     const container = $('audience'),
       cc = $('subtitle'),
       play = $('stopCinema'),
-      track = new Audio(directory + 'sol.mp3'),
+      track = new Audio(),
       label = $('role'),
       text = $('words');
     track.preload = 'auto';
     track.volume = 0.79;
     const lines = script(lead, state);
     let images;
-    let t = 0,
+    let t = cue,
       paused = false,
       current = null,
       finished = false,
       sounding = false,
       stale = false;
-    let until = 2,
+    let until = cue + 2,
       description = '',
       previous = -1;
+    let audioURL;
+    async function soundtrack() {
+      const src = directory + 'sol.mp3?v=iria1';
+      if (location.protocol !== 'file:') {
+        try {
+          // Mesmo sem HTTP Range, o capítulo pode começar no meio da faixa.
+          const response = await fetch(src);
+          if (response.ok) {
+            const data = await response.blob();
+            if (stale) return;
+            audioURL = URL.createObjectURL(data);
+          }
+        } catch {
+          // O elemento de áudio ainda pode abrir o arquivo diretamente.
+        }
+      }
+      if (!stale) track.src = audioURL || src;
+    }
     async function prepare() {
-      const img = await load();
-      img.exterior = behindGuard(world, lead === 'arqueira');
+      const [img] = await Promise.all([load(continuation), soundtrack()]);
+      if (!continuation) img.exterior = behindGuard(world, lead === 'arqueira');
       img.fundos = {};
-      for (const k of ['exterior', 'entrada', 'sala', 'audiencia', 'resposta', 'lira'])
-        img.fundos[k] = soft(img[k], 9);
+      for (const k of [
+        'exterior',
+        'entrada',
+        'sala',
+        'audiencia',
+        'resposta',
+        'lira',
+        ...Object.keys(iria.memories),
+      ])
+        if (img[k]) img.fundos[k] = soft(img[k], 9);
       img.fundos.aviso = soft(img.conselheira, 9);
-      img.desfoque = soft(img.audiencia, 3.6);
+      if (!continuation) img.desfoque = soft(img.audiencia, 3.6);
       return img;
     }
     function previewControls() {
@@ -1106,24 +1225,7 @@ const palacio = (() => {
           cc.dataset.id = current.id;
         }
       }
-      const plan =
-        t < 5.08
-          ? 'exterior'
-          : t < 13.57
-            ? 'entrada'
-            : t < 18.64
-              ? 'portas'
-              : t < 29.12
-                ? 'sala'
-                : t < 41.95
-                  ? 'audiencia'
-                  : t < 47.2
-                    ? 'pena'
-                    : t < 60.93
-                      ? 'lira'
-                      : t < 63.81
-                        ? 'aviso'
-                        : 'resposta';
+      const plan = iria.plan(t - iria.start)?.stage ?? firstPlan(t);
       if (description !== plan) {
         description = plan;
         $('world').setAttribute('aria-label', descriptions[plan]);
@@ -1166,7 +1268,7 @@ const palacio = (() => {
     function restart() {
       if (!finished) return;
       paused = finished = false;
-      t = 0;
+      t = cue;
       previous = -1;
       $('cinemaControls').hidden = false;
       $('cinemaEnd').hidden = true;
@@ -1229,6 +1331,7 @@ const palacio = (() => {
       if (paused || document.hidden) return;
       const prior = floor(t);
       t = min(duration, t + dt);
+      if (prior < iria.start && t >= iria.start && !replay) checkpoint();
       if (
         sounding &&
         prior !== floor(t) &&
@@ -1250,6 +1353,7 @@ const palacio = (() => {
       track.pause();
       track.removeAttribute('src');
       track.load();
+      if (audioURL) URL.revokeObjectURL(audioURL);
       container.hidden = true;
       container.onpointermove = container.onclick = container.onfocusin = null;
       for (const id of ['skipCinema', 'cinemaAudio', 'againCinema', 'returnVillage', 'stopCinema'])

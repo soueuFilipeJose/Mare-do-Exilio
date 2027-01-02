@@ -1,6 +1,6 @@
 # Maré do Exílio
 
-**Demonstração • Praia do Sul, Mata das Vigias, Vila do Vale e O Salão do Sol**
+**Demonstração • Praia do Sul, Mata das Vigias, Vila do Vale e Refúgio de Iriá**
 
 Deixaram você numa ilha deserta. A ordem de exílio dizia isso com todas as letras. Então quem deixou marcas de balde na pedra da cachoeira?
 
@@ -57,11 +57,21 @@ Os três atalhos usam o mesmo salvamento de teste, separado da campanha. No menu
 
 Na primeira conversa com qualquer uma das duas guardas, ela assume a escolta. Para encontrá-la, abra o diário e escolha a arqueira na escadaria do palácio ou a guarda no portão. Também é possível tocar na personagem ou se aproximar e pressionar **E**.
 
-A cena em primeira pessoa dura 1 min 18 s. A audiência inteira avança automaticamente. Toque na tela para revelar os controles de som, pausa e salto. Pelo teclado, pressione **M** para alternar o som e **Espaço** para pausar ou continuar. A conversa leva em conta o nome escolhido, a ordem de exílio e o que você já contou à curandeira.
+A audiência em primeira pessoa dura 4 min 04 s, incluindo a continuação **As vozes de Iriá**. A audiência inteira avança automaticamente. Toque na tela para revelar os controles de som, pausa e salto. Pelo teclado, pressione **M** para alternar o som e **Espaço** para pausar ou continuar. A conversa leva em conta o nome escolhido, a ordem de exílio e o que você já contou à curandeira.
 
-Ao terminar, escolha **Voltar à vila** para retomar o controle na escadaria. As duas guardas voltam a conversar normalmente. A opção **Rever a audiência no palácio** fica disponível no diário e na pausa. Se uma partida for interrompida durante a escolta, a cena recomeça com a mesma guarda ao abrir a vila.
+Ao fim da conversa, você retoma o controle no Salão do Sol. A opção **Rever a audiência no palácio** fica disponível no diário e na pausa. Se já assistiu à primeira parte numa partida anterior, escolha **Continuar a audiência no palácio** no diário da vila ou fale com uma guarda. A continuação começa na última pergunta da princesa.
 
-Os dois links de prévia permitem conferir as variações sem avançar a campanha ou alterar a escolta da partida. Escolha **Assistir com som** para ouvir a trilha e os efeitos. As falas aparecem em português, sem dublagem.
+## As vozes de Iriá e o refúgio
+
+[Assistir à continuação e jogar](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=iria) · [Explorar o palácio](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=refugio)
+
+A princesa conta o que aconteceu em Iriá há 23 anos. A prévia da continuação inclui a pergunta final do primeiro ato. As cenas têm trilha, efeitos e falas em português, sem dublagem. Os atalhos do palácio e do refúgio usam o mesmo salvamento de teste, separado da campanha e do teste da vila.
+
+No Salão do Sol, converse com a princesa e Lira. Siga a passadeira até o mosaico central. As escadas junto às cascatas levam às duas varandas internas. No diário, escolha um dos destinos em **Caminhar até** para seguir até lá.
+
+As duas passagens ao lado do trono levam ao arquivo e aos aposentos. A galeria ao sul dá acesso ao refeitório, ao dormitório e à vila. No refeitório, converse com Sena e Tali, sentadas nas esteiras. Para voltar ao palácio, suba as escadas da vila. A guarda ainda vigia o portão da mata.
+
+Toque nas portas e nos objetos ou aproxime-se e pressione **E**. No diário, use **Passagens** e **Caminhar até** para localizar as saídas e os pontos de interesse. O jogo salva a sala atual e as conversas. Rever a cena pelo diário mantém a sua posição.
 
 ## Controles
 
@@ -106,7 +116,8 @@ Após extrair o ZIP, abra `index.html` com a pasta `assets` ao lado. Também é 
 - `despertar.js` contém as falas em `lines` e anima a visão do exilado, as folhas, as mechas, os olhares e a articulação das bocas sobre [a arte do vale](assets/mata/colheita.webp). Os recortes das duas figuras ficam em memória durante a cena. O ambiente sonoro fica em [vale.mp3](assets/mata/vale.mp3).
 - `vila.js` define o mapa de 2.496 × 2.496 unidades. O desenho dos caminhos também controla a distribuição de plantas e pedras. A curva da paliçada define o limite para a caminhada. O morro, as estacas, as tendas e os suportes de armas são peças independentes em [assets/vila](assets/vila).
 - `amanhecer.js` anima os olhos, as mãos, a armação dos óculos e a lona. A prancha `olhar.webp` contém os 80 quadros da abertura dos olhos, da piscada e da mudança de foco. A caminhada final usa a mesma folha de movimento da exploração.
-- `palacio.js` controla a câmera, a animação, as falas e a trilha da audiência. As ilustrações e o áudio em [assets/palacio](assets/palacio) só são solicitados ao iniciar a cena.
+- `palacio.js` e `iria.js` controlam a audiência, as lembranças e a animação facial. A segunda parte reaproveita os temas musicais da praia e do salão.
+- `refugio.js` define as seis salas, as saídas, as colisões e as conversas no interior do palácio. O jogo carrega cada sala na primeira visita.
 - `tenda.js` define a tenda de cura, a área em que é possível andar, as interações e a luz da lamparina. As posições das elfas estão em `vila.js` e `tenda.js`. As folhas de movimento usam 24 quadros por ciclo. Lia tem uma pose adicional para a conversa.
 - `conversas.js` reúne falas, condições e memória dos encontros. `personagem.js` define os atributos, a distribuição de pontos e a validação da ficha ao carregar uma partida.
 - `vento.js` controla o ritmo e a flexibilidade das plantas em `profiles`. Para substituir um dos três modelos de coqueiro, ajuste também os contornos e os eixos das folhas em `palmas` e `troncos`. As coordenadas estão em pixels da imagem original.
