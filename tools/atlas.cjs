@@ -1,4 +1,4 @@
-// Gera os três ciclos e as poses da queda. Não é executado no navegador.
+// Gera os ciclos de movimento e as poses da queda e do banho. Não é executado no navegador.
 const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const sharp = require('sharp');
 process.chdir(__dirname);
@@ -431,8 +431,72 @@ async function render(action, name) {
     .png({ palette: true, colours: 224, dither: 0, effort: 7 })
     .toFile('../assets/' + name + '.png');
 }
+// Perfil do exilado. O apoio dos pés fica fixo enquanto os joelhos dobram.
+// A primeira sequência leva a água ao rosto. A segunda esfrega e torce o pano.
+function rinse(i, washing) {
+  const ease = (t) => 0.5 - 0.5 * cos(PI * min(1, max(0, t)));
+  const reach = ease(i / 9) * ease((47 - i) / 9);
+  const phase = (i - 9) / 29;
+  const lift = washing ? 0.5 - 0.5 * cos(phase * 6 * PI) : ease((i - 11) / 8) * ease((37 - i) / 8);
+  const liftHand = reach * lift;
+  const lean = reach * (washing ? 0.93 - 0.23 * lift : 1.03 - 0.69 * lift);
+  const hip = { x: -78 * reach, y: -408 + reach * (washing ? 189 : 240) };
+  const project = (u, f, h) => ({ x: hip.x + f, y: hip.y + h - u * 0.21 });
+  const arms = [1, -1].map((s, j) => {
+    const far = !j;
+    leg({ s, far, f: (far ? 91 : 22) * reach, z: -hip.y - 55, lift: 55, ankleAngle: 0 }, 2, project, false);
+    const shoulder = 201 + s * 13;
+    const root = { x: hip.x + shoulder * sin(lean), y: hip.y - shoulder * cos(lean) };
+    const x = reach * (washing ? 135 - 81 * lift : 84 + 42 * lift);
+    const y = 205 + reach * (washing ? -34 - 90 * lift : -92 - 182 * lift);
+    const d = min(215, hypot(x, y));
+    const upper = atan2(x, y) - Math.acos((d * d + 110 * 110 - 106 * 106) / (220 * d));
+    const lower = atan2(x - 110 * sin(upper), y - 110 * cos(upper));
+    const palm = {
+      x: root.x + 110 * sin(upper) + 126 * sin(lower),
+      y: root.y + 110 * cos(upper) + 126 * cos(lower),
+    };
+    return { palm, paint: () => arm({ s, upper, lower, far }, project, root, false) };
+  });
+  arms[0].paint();
+  body(2, hip, lean, 2 * sin(i * 0.27), -0.5 * lean + liftHand * 0.2, 0);
+  if (washing && reach > 0.15) {
+    at(arms[1].palm, -0.25 + 0.38 * lift, () => {
+      poly(
+        [-54, 9, -19, -26, 39, -31, 80, -6, 66, 42, 41, 31, 24, 95, -22, 79, -59, 90, -41, 36],
+        '#d7c298',
+        6,
+      );
+      poly([-54, 9, 11, 24, 15, 76, -11, 61, -35, 73, -20, 39], '#998069');
+      poly([19, 22, 63, -6, 41, 18, 16, 73], '#fff2ce');
+      poly([-44, 65, -16, 54, 30, 76, 28, 84, -16, 62, -49, 74], '#625646');
+    });
+  }
+  arms[1].paint();
+}
+async function renderBath() {
+  const sheet = createCanvas(width * 24, height * 4);
+  const out = sheet.getContext('2d');
+  canvas.width = width * 4;
+  canvas.height = height * 4;
+  for (let k = 0; k < 96; k++) {
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, canvas.width, canvas.height);
+    g.lineJoin = g.lineCap = 'round';
+    g.translate(width * 2, 160 * 4);
+    g.scale(4 * unit, 4 * unit);
+    rinse(k % 48, k >= 48);
+    out.imageSmoothingQuality = 'high';
+    out.drawImage(canvas, (k % 24) * width, Math.floor(k / 24) * height, width, height);
+  }
+  await sharp(sheet.toBuffer('image/png'))
+    .webp({ lossless: true, effort: 6 })
+    .toFile('../assets/refugio/gestos.webp');
+}
+
 (async () => {
   img = await loadImage('modelo.png');
+  if (process.argv.includes('--banho')) return renderBath();
   for (const [i, name] of ['repouso', 'caminhada', 'corrida', 'queda'].entries()) await render(i, name);
   await sharp('modelo.png')
     .extract({ left: 424, top: 11, width: 225, height: 225 })

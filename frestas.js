@@ -18,7 +18,7 @@ const frestas = (() => {
     return canvas;
   };
 
-  // As texturas de ar e sombra são compartilhadas entre as três salas.
+  // As texturas de ar e sombra são compartilhadas entre as salas do refúgio.
   // Não lemos pixels da imagem de fundo, para permitir execução local.
   let halo, shaft, branches, shimmer;
   function prepare() {

@@ -160,8 +160,11 @@
       ...(state.fire && !state.plume ? [plume] : []),
     ];
   }
-  let repair;
+  let repair,
+    activity = null;
   function goal() {
+    if (map.room === 'banho')
+      return [banho.pending(state) ? 'Estenda o pano no varal' : map.hint, '', null];
     if (repair?.active && (map.room === 'comum' || map.room === 'dormitorio')) {
       return [repair.hint, repair.ready ? '' : repair.cord || repair.peg ? '1 / 2' : '0 / 2', null];
     }
@@ -199,6 +202,12 @@
   }
   function updateHUD() {
     repair = inVillage() ? batidas.status(state) : null;
+    if (map.room === 'banho') {
+      map.drying = state.examined.includes('varal-banho');
+      map.places.find((o) => o.id === 'varal').action = banho.pending(state)
+        ? 'Estender o pano'
+        : 'Examinar o varal';
+    }
     if (map.room === 'dormitorio') {
       map.repaired = repair.fixed;
       map.places.find((o) => o.id === 'poste').action = repair.action;
@@ -305,6 +314,10 @@
   }
   function setMap(next) {
     if (next !== map || !grid) {
+      if (map.room === 'banho') {
+        banho.clear();
+        if (surf) surf.gain.value = 0;
+      }
       map = next;
       buildRoutes();
     }
@@ -572,6 +585,7 @@
   let context,
     master,
     surf,
+    waterNoise,
     enabled = false;
   function audioSwitch(on) {
     enabled = on;
@@ -583,6 +597,7 @@
         const buffer = context.createBuffer(1, context.sampleRate * 4, context.sampleRate),
           noise = buffer.getChannelData(0);
         for (let i = 0; i < noise.length; i++) noise[i] = Math.random() * 2 - 1;
+        waterNoise = buffer;
         const wave = context.createBufferSource(),
           filter = context.createBiquadFilter();
         surf = context.createGain();
@@ -768,7 +783,7 @@
         p = next;
       }
     }
-    if (!path.length && obj && dist(hero, obj) < (obj.radius || 76)) interact(obj);
+    if (!path.length && obj && dist(hero, obj) < (obj.rinse ? 12 : obj.radius || 76)) interact(obj);
   }
 
   function cancel() {
@@ -1226,6 +1241,7 @@
   }
   function interact(o = near) {
     if (mode !== 'play') return;
+    if (o?.rinse && dist(o, hero) > 12) return navigate(o.x, o.y, o);
     if (!o) {
       notice('Aproxime-se de algo para interagir.');
       return;
@@ -1240,6 +1256,12 @@
     if (inVillage()) {
       if (map.room) {
         if (o.to) return crossRefuge(o.to);
+        if (o.rinse) {
+          hero.d = 2;
+          activity = o.id;
+          sceneTime = 0;
+          return transition('rinse');
+        }
         if (o.id === 'poste' && repair.fixed) {
           sceneTime = 0;
           return transition('knock');
@@ -1520,6 +1542,11 @@
           );
           if (state.heardIria) {
             if (map.room) {
+              if (map.room === 'banho') {
+                if (state.examined.includes('bica')) words('Tirei o sal do mar na água que vem da encosta.');
+                if (banho.pending(state)) words('Ainda preciso pendurar o pano no varal à esquerda.');
+                if (map.drying) words('Deixei o pano secando no varal, entre as outras peças.');
+              }
               if (refugio.metZelia(state)) {
                 words(repair.done ? 'Duas batidas · Concluída' : 'Duas batidas · Opcional', '', 'h2');
                 words(batidas.journal(repair));
@@ -1604,6 +1631,7 @@
         if (repair.peg) words('Pino de madeira de Ione');
         if (repair.cord) words('Corda trançada de Brina');
       }
+      if (banho.pending(state)) words('Pano de linho molhado');
       if (state.spring) words('A nascente na mata alimenta a cachoeira da praia.');
       if (state.note) item(2, 'Ordem de exílio');
       if (state.plume) item(3, 'Pena com fio vermelho');
@@ -1749,7 +1777,7 @@
       leaveTent();
       return;
     }
-    if ((showingMovie || mode === 'tent' || mode === 'exit') && k === 'KeyM') {
+    if ((showingMovie || mode === 'tent' || mode === 'exit' || mode === 'rinse') && k === 'KeyM') {
       audioSwitch(!enabled);
       return;
     }
@@ -1865,6 +1893,11 @@
     return (round((Math.atan2(x, y) * 4) / PI) + 8) % 8;
   }
   function footfall(dx, dy) {
+    if (map.room === 'banho' && banho.depth(hero, map) > 0.05) {
+      banho.splash(hero, map, clock);
+      if (enabled) banho.sound(context, master, waterNoise, false);
+      return;
+    }
     if (map !== praia) {
       const hush = inVillage() ? (state.player?.stats.furtividade ?? 1) - 1 : 0;
       effect(
@@ -1901,6 +1934,22 @@
       if (elapsed >= desfiladeiro.duration) awaken();
       return;
     }
+    if (mode === 'rinse') {
+      if (document.hidden) return;
+      sceneTime += dt;
+      clock += dt;
+      follow(dt);
+      if (banho.hitsAt(activity, sceneTime, dt)) {
+        banho.splash(hero, map, clock, true);
+        if (enabled) banho.sound(context, master, waterNoise, true);
+      }
+      if (sceneTime >= banho.duration) {
+        const id = activity;
+        activity = null;
+        banho.finish(id, state, say, saveInteraction);
+      }
+      return;
+    }
     if (mode === 'knock') {
       if (document.hidden) return;
       clock += dt;
@@ -1933,7 +1982,12 @@
         ? 0
         : (0.008 + coast * coast * 0.055) *
           (0.77 - 0.24 * sin(clock * 1.03) + 0.14 * sin(clock * 0.59) ** 2);
-      music.volume = map === enfermaria ? 0.105 : 0.16 - 0.12 * coast;
+      if (map.room === 'banho') {
+        const proximity = clamp(1 - hypot(hero.x / map.scale - 1086, hero.y / map.scale - 380) / 940, 0, 1);
+        surf.gain.value =
+          (0.057 + 0.15 * proximity * proximity) * (1 + 0.047 * sin(clock * 1.9) + 0.039 * sin(clock * 3.73));
+      }
+      music.volume = map.room === 'banho' ? 0.059 : map === enfermaria ? 0.105 : 0.16 - 0.12 * coast;
     }
     if (showUntil && clock > showUntil) {
       $('notice').hidden = true;
@@ -1950,7 +2004,7 @@
       dy = stick.y;
       sprint = len > 0.82;
     }
-    if (target && dist(hero, target) < (target.radius ? target.radius - 22 : 51)) {
+    if (target && dist(hero, target) < (target.rinse ? 12 : target.radius ? target.radius - 22 : 51)) {
       interact(target);
       return;
     }
@@ -1970,7 +2024,8 @@
       dy /= mag;
       hero.d = direction(dx, dy);
       const agility = inVillage() ? (state.player?.stats.agilidade ?? 1) - 1 : 0;
-      const speed = min(limit, (sprint ? 222 + 9 * agility : 119) * dt),
+      const drag = map.room === 'banho' ? 1 - 0.29 * banho.depth(hero, map) : 1;
+      const speed = min(limit, (sprint ? 222 + 9 * agility : 119) * drag * dt),
         x = hero.x,
         y = hero.y;
       const x1 = x + dx * speed,
@@ -2043,9 +2098,11 @@
   function follow(dt) {
     // Deixa as duas figuras acima do balão, inclusive em celulares deitados.
     const k = dt ? 1 - Math.exp(-8.6 * dt) : 1;
-    if (inVillage() && (talkingTo || cam.zoom !== 1)) {
+    if (inVillage() && (talkingTo || activity || cam.zoom !== 1)) {
       // Mantém a posição do toque em coordenadas do mundo durante a aproximação.
-      const targetZoom = talkingTo ? (map === enfermaria ? 1.12 : 1.35) : 1;
+      const targetZoom = activity && !banho.reduced.matches
+        ? 1 + 0.62 * sin(PI * sceneTime / banho.duration) ** 2
+        : talkingTo ? (map === enfermaria ? 1.12 : 1.35) : 1;
       const z = cam.zoom + (targetZoom - cam.zoom) * k;
       cam.zoom = abs(z - targetZoom) < 0.001 ? targetZoom : z;
       const w = cam.baseW / cam.zoom,
@@ -2108,7 +2165,9 @@
       return;
     }
     const ratio = innerWidth / innerHeight;
-    const h = map.room
+    const h = map.room === 'banho'
+      ? min(map.height, map.width / ratio, max(990, 1860 / ratio))
+      : map.room
       ? ratio < 0.87
         ? min(1140, max(951, 448 / ratio))
         : min(map.room === 'dormitorio' ? 870 : 962, map.width / ratio, max(724, 1550 / ratio))
@@ -2253,17 +2312,19 @@
   let lastPose = -1;
   function renderHero() {
     const { x, y, d, frame, action } = hero;
-    const wet = map !== praia ? -30 : y - praia.wetLine(x, clock),
+    const depth = map.room === 'banho' ? banho.depth(hero, map) : 0;
+    const wet = map === praia ? y - praia.wetLine(x, clock) : depth > 0 ? 84 * depth : -30,
       w = 123,
       h = (w * 176) / 144;
-    const src = images[action],
-      cell = floor(frame);
-    const id = 192 * action + 24 * d + cell;
+    const index = activity ? (activity === 'lavar' ? 48 : 0) + min(47, floor(48 * sceneTime / banho.duration)) : 0;
+    const src = activity ? map.gestures : images[action],
+      cell = activity ? index % 24 : floor(frame);
+    const id = activity ? 576 + index : 192 * action + 24 * d + cell;
     if (id !== lastPose) {
       lastPose = id;
       pose.clearRect(0, 0, 144, 176);
       if (tint) pose.filter = palette;
-      pose.drawImage(src, cell * 144, d * 176, 144, 176, 0, 0, 144, 176);
+      pose.drawImage(src, cell * 144, (activity ? floor(index / 24) : d) * 176, 144, 176, 0, 0, 144, 176);
       cast.clearRect(0, 0, 144, 176);
       cast.globalCompositeOperation = 'source-over';
       cast.drawImage(actor, 0, 0);
@@ -2271,6 +2332,8 @@
       cast.fillStyle = '#100b0b';
       cast.fillRect(0, 0, 144, 176);
     }
+    const sub = depth ? 28 * depth : clamp(wet * 0.31 + 3, 0, 20);
+    if (depth) banho.reflection(ctx, actor, x, y, sub, clock, depth);
     ellipse(x + 5, y, 24, 6, wet > 0 ? '#1b424858' : '#54372245');
     ellipse(x, y, 15, 4, '#31241b67');
     ctx.save();
@@ -2282,7 +2345,11 @@
     ctx.drawImage(shade, -w / 2, (-h * 160) / 176, w, h);
     ctx.restore();
     ctx.imageSmoothingEnabled = false;
-    const sub = clamp(wet * 0.31 + 3, 0, 20);
+    if (depth) {
+      ctx.globalAlpha = 0.37;
+      ctx.drawImage(actor, -w / 2, (-h * 160) / 176, w, h);
+      ctx.globalAlpha = 1;
+    }
     ctx.beginPath();
     ctx.rect(-w / 2, -h, w, h + 9 - sub);
     ctx.clip();
@@ -2402,6 +2469,7 @@
       else if (o.sprite) praia.drawObject(ctx, o, hero, t);
       else drawItem(o);
     }
+    if (map.room === 'banho') banho.spray(ctx, map, t, hero, activity, sceneTime / banho.duration);
     map.weather(ctx, cam, t, hero, mode === 'play');
     if (map === praia && state.fire) {
       ctx.fillStyle = '#71695814';
@@ -2445,6 +2513,7 @@
       mode === 'exit' ||
       mode === 'play' ||
       mode === 'film' ||
+      mode === 'rinse' ||
       mode === 'knock' ||
       mode === 'night' ||
       mode === 'story'

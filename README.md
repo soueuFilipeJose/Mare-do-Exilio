@@ -63,15 +63,16 @@ Ao fim da conversa, você retoma o controle na sala do trono. A opção **Rever 
 
 ## As vozes de Iriá e o refúgio
 
-[Assistir à continuação e jogar](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=iria) · [Sala do trono](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=refugio&sala=trono) · [Salão comunitário](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=refugio&sala=comum) · [Dormitórios](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=refugio&sala=dormitorio)
+[Assistir à continuação e jogar](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=iria) · [Sala do trono](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=refugio&sala=trono) · [Salão comunitário](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=refugio&sala=comum) · [Dormitórios](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=refugio&sala=dormitorio) · [Salão de banho](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=refugio&sala=banho)
 
-A princesa conta o que aconteceu em Iriá há 23 anos. A prévia da continuação inclui a pergunta final do primeiro ato. As cenas têm trilha, efeitos e falas em português, sem dublagem. Os atalhos da audiência e das três salas usam o mesmo salvamento de teste, separado da campanha e do teste da vila.
+A princesa conta o que aconteceu em Iriá há 23 anos. A prévia da continuação inclui a pergunta final do primeiro ato. As cenas têm trilha, efeitos e falas em português, sem dublagem. Os atalhos da audiência e das quatro salas usam o mesmo salvamento de teste, separado da campanha e do teste da vila.
 
 O refúgio ocupa o que restou de uma construção anterior à vila. As tochas se inclinam com a corrente de ar. As folhas que cobrem as frestas cortam a luz e projetam sombras na pedra.
 
 - **Salão comunitário.** À esquerda, Ione cuida das escoras perto da passagem que desabou. Sena e Tali comem nas esteiras. À direita, procure Brina, a tecelã, antes de seguir para os dormitórios. A escadaria ao norte leva ao trono e a saída ao sul dá na vila.
 - **Sala do trono.** Converse com a princesa, Lira, a conselheira ou a feiticeira. Suba à varanda à esquerda depois de falar com Tali. Siga o tapete rasgado para descer ao salão.
 - **Dormitórios.** Na primeira visita, você encontra Zélia se trocando atrás de uma cortina caída. Ela se lembra da sua resposta. Depois, procure uma cama livre e examine o que Lira deixou atrás da cortina. Para experimentar outra resposta sem alterar a partida, abra o diário dentro do dormitório e escolha **Rever o encontro com Zélia**.
+- **Salão de banho.** Desça a escada ao sul dos dormitórios, entre as duas esteiras. Três degraus de cada lado levam à água rasa. Toque na queda d’água à direita para se banhar ou nos cestos à esquerda para lavar um pano. Depois, toque no varal. O diário guarda o pano molhado até você estendê-lo. Para voltar, use a porta no alto à esquerda.
 
 Os retratos acompanham quem está falando, da praia à sala do trono. Para avançar, toque na tela ou use **E**, **Espaço** ou **Enter**. Quando aparecerem respostas, toque na opção ou use a tecla numérica correspondente.
 
@@ -129,10 +130,11 @@ Após extrair o ZIP, abra `index.html` com a pasta `assets` ao lado. Também é 
 - `vila.js` define o mapa de 2.496 × 2.496 unidades. O desenho dos caminhos também controla a distribuição de plantas e pedras. A curva da paliçada define o limite para a caminhada. O morro, as estacas, as tendas e os suportes de armas são peças independentes em [assets/vila](assets/vila).
 - `amanhecer.js` anima os olhos, as mãos, a armação dos óculos e a lona. A prancha `olhar.webp` contém os 80 quadros da abertura dos olhos, da piscada e da mudança de foco. A caminhada final usa a mesma folha de movimento da exploração.
 - `palacio.js` e `iria.js` controlam a audiência, as lembranças e a animação facial. A segunda parte reaproveita os temas musicais da praia e do salão.
-- `refugio.js` define as três salas do refúgio, as passagens, as colisões e as conversas. O jogo carrega cada sala na primeira visita.
+- `refugio.js` define as quatro salas do refúgio, as passagens, as colisões e as conversas. O jogo carrega cada sala na primeira visita.
+- `banho.js` anima a água em torno do pilar, calcula a profundidade e sincroniza os respingos com os passos e os gestos. Para gerar novamente a folha de 96 quadros em `assets/refugio/gestos.webp`, use `node tools/atlas.cjs --banho` com as dependências descritas abaixo.
 - `batidas.js` controla a tarefa da cortina, as respostas das três artesãs, o batedor e o ritmo dos golpes. As etapas usam a mesma lista de interações salvas do refúgio.
 - `retratos.js` associa as vozes aos desenhos em `assets/retratos/` e carrega as poses usadas em cada área. `retratos.css` ajusta os retratos e as falas para telas em pé e deitadas.
-- `frestas.js` anima as chamas, as fagulhas, as sombras das folhas e a poeira na luz. Os três ambientes compartilham as texturas dos efeitos.
+- `frestas.js` anima as chamas, as fagulhas, as sombras das folhas e a poeira na luz. Os ambientes do refúgio compartilham as texturas dos efeitos.
 - `tenda.js` define a tenda de cura, a área em que é possível andar, as interações e a luz da lamparina. As posições das elfas estão em `vila.js` e `tenda.js`. As folhas de movimento usam 24 quadros por ciclo. Lia tem uma pose adicional para a conversa.
 - `conversas.js` reúne falas, condições e memória dos encontros. `personagem.js` define os atributos, a distribuição de pontos e a validação da ficha ao carregar uma partida.
 - `vento.js` controla o ritmo e a flexibilidade das plantas em `profiles`. Para substituir um dos três modelos de coqueiro, ajuste também os contornos e os eixos das folhas em `palmas` e `troncos`. As coordenadas estão em pixels da imagem original.

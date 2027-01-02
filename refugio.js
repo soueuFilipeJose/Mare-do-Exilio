@@ -5,12 +5,14 @@ const refugio = (() => {
     trono: 'Sala do trono',
     comum: 'Salão comunitário',
     dormitorio: 'Dormitórios',
+    banho: 'Salão de banho',
     vila: 'Vila do Vale',
   };
   const destinations = {
     trono: 'Subir à sala do trono',
     comum: 'Voltar ao salão comunitário',
     dormitorio: 'Ir aos dormitórios',
+    banho: 'Descer ao salão de banho',
     vila: 'Sair para a vila',
   };
   const door = (to, x, y, box, landing, label) => ({
@@ -445,12 +447,70 @@ const refugio = (() => {
         ),
       ],
     },
+    banho: {
+      image: 'banho',
+      scale: 1.25,
+      extras: { gestures: 'refugio/gestos' },
+      hint: 'Banho à direita · Lavagem à esquerda',
+      note: 'À direita, a água limpa cai pela parede. À esquerda, perto dos cestos, a corrente leva a espuma embora. Os três degraus dão acesso à água pelos quatro lados. A porta no alto à esquerda volta aos dormitórios.',
+      spawn: [201, 554, 2],
+      fires: [[486, 134, 0.74], [980, 134, 0.74]],
+      beams: [
+        [218, -35, -183, 573, 106, 0.6],
+        [737, -28, -348, 754, 146, 0.96],
+        [777, -23, -310, 518, 65, 0.52],
+        [1255, 41, -249, 553, 93, 0.8],
+        [1554, 20, -555, 886, 173, 0.75],
+      ],
+      spots: [
+        [184, 542, 249, 130, -1.04, 218],
+        [504, 294, 283, 89, -0.46, 737],
+        [438, 562, 362, 140, -0.96, 737],
+        [1041, 366, 200, 76, -0.78, 1255],
+        [1184, 706, 434, 113, -0.96, 1554],
+      ],
+      paths: [
+        [299, 208, 383, 306],
+        [249, 262, 1297, 317],
+        [226, 293, 1312, 464],
+        [195, 354, 1340, 542],
+        [166, 432, 1307, 560],
+        [126, 514, 1339, 598],
+        [42, 536, 1410, 844],
+        [1304, 495, 1396, 594],
+        [1267, 580, 1494, 949],
+        [30, 812, 1502, 971],
+      ],
+      blocks: [
+        [629, 541, 653, 493, 868, 492, 902, 547, 909, 590, 875, 614, 811, 620, 688, 617, 623, 598],
+        [1032, 254, 1199, 254, 1151, 359, 1116, 391, 1019, 374, 1050, 320],
+        [177, 422, 210, 439, 188, 505, 165, 519, 151, 464],
+        [1313, 368, 1406, 368, 1406, 488, 1367, 486, 1311, 418],
+      ],
+      front: [
+        [626, 586, 629, 533, 640, 510, 640, 485, 660, 464, 660, 281, 684, 266, 693, 242, 731, 239,
+          742, 219, 779, 180, 809, 170, 865, 167, 871, 186, 868, 460, 885, 472, 885, 516, 900, 549,
+          902, 592, 878, 606, 843, 616, 671, 613, 631, 597],
+      ],
+      places: [
+        door('dormitorio', 344, 234, [272, 63, 418, 257], [343, 286, 0], [346, 153, 'N']),
+        prop('bica', 1044, 472, [989, 142, 1229, 417], 'Tomar banho'),
+        prop('lavar', 374, 553, [33, 327, 210, 520], 'Lavar um pano'),
+        prop('varal', 244, 330, [18, 133, 218, 326], 'Examinar o varal'),
+        prop('pilar-banho', 767, 675, [654, 200, 873, 615], 'Examinar o pilar quebrado',
+          'Essa faixa escura na pedra fica acima da minha cabeça. A água já cobriu a sala inteira.',
+          'Tem um peixe entalhado aqui, bem na altura da água.'),
+        prop('toalhas', 1283, 499, [1319, 314, 1519, 558], 'Examinar as toalhas',
+          'Cada toalha tem uma marca na bainha. Uma folha, um pássaro, uma lua…',
+          'Na última, dois círculos ligados por um risco. Até nas toalhas, Lia?'),
+      ],
+    },
     dormitorio: {
       image: 'redes',
       scale: 0.97,
-      extras: { artesa: 'refugio/artesas' },
+      extras: { artesa: 'refugio/artesas', stair: 'refugio/comum' },
       hint: 'Procure uma cama livre',
-      note: 'Esticaram cordas entre as colunas pra pendurar redes e separar as famílias. Pelo vão à esquerda, volto ao salão comunitário.',
+      note: 'Esticaram cordas entre as colunas pra pendurar redes e separar as famílias. O vão à esquerda leva ao salão comunitário. Entre as duas esteiras ao sul, uma escada desce ao salão de banho.',
       spawn: [351, 521, 2],
       fires: [
         [160, 323, 0.75],
@@ -482,6 +542,7 @@ const refugio = (() => {
         [477, 659, 792, 846],
         [761, 679, 955, 728],
         [312, 819, 698, 855],
+        [509, 829, 667, 971],
         [1081, 591, 1381, 627],
       ],
       blocks: [
@@ -496,6 +557,7 @@ const refugio = (() => {
         [363, 888, 394, 854, 454, 849, 486, 889, 475, 1014, 352, 1017],
       ],
       places: [
+        door('banho', 588, 944, [487, 862, 681, 1024], [602, 786, 4], [586, 916, 'S']),
         door('comum', 48, 484, [0, 296, 119, 539], [253, 519, 2], [61, 389, 'O']),
         talk(
           'zelia',
@@ -507,7 +569,7 @@ const refugio = (() => {
           [
             [
               'O que você faz aqui?',
-              'Lavo os tecidos na nascente e distribuo a roupa de cama. De vez em quando, tento trocar a minha.',
+              'Lavo os tecidos no salão de banho, descendo a escada ao sul, e distribuo a roupa de cama. De vez em quando, tento trocar a minha.',
               ['Exilado', 'Eu mereci essa.'],
               'Mereceu. Mas eu tava mesmo querendo conhecer você. Só tinha planejado usar o vestido.',
             ],
@@ -644,6 +706,7 @@ const refugio = (() => {
     };
   }
   function inhabitants(room) {
+    if (room.room === 'banho') return [];
     const diner = (index, x, y) =>
       figure(room, x, y, 21, (g, t) => {
         const h = 80 + 0.65 * Math.sin(t * 1.69 + index * 3);
@@ -709,13 +772,13 @@ const refugio = (() => {
     return pending.get(key);
   }
 
-  function markers(g, room, cam) {
+  function markers(g, room, cam, hero) {
     const zoom = Math.max(0.82, Math.min(1.85, cam.w / innerWidth));
     g.save();
     g.font = '600 16px Fonte, sans-serif';
     g.textAlign = 'center';
     for (const door of room.doors) {
-      const [cx, cy, dir] = door.label;
+      let [cx, cy, dir] = door.label;
       const label = names[door.to];
       const half = g.measureText(label).width / 2 + 17;
       const pad = zoom * (half + 8);
@@ -731,6 +794,20 @@ const refugio = (() => {
         const right = ((cam.x + cam.w - x - half * zoom) * innerWidth) / cam.w;
         const top = left < (innerWidth < 900 ? 272 : 370) ? 174 : right < 212 ? 121 : 0;
         y = Math.max(y, cam.y + (Math.min(top, innerHeight * 0.36) * cam.h) / innerHeight);
+      }
+      // Ao sair da escada, deixe o personagem visível sob a indicação de retorno.
+      if (room.room === 'banho' && y > hero.y - 118 && y < hero.y + 23 &&
+          Math.abs(hero.x - x) < pad + 23) {
+        const shift = pad + 34;
+        if (hero.x + shift + pad < cam.x + cam.w) {
+          dir = 'O';
+          x = hero.x + shift;
+        } else if (hero.x - shift - pad > cam.x) {
+          dir = 'E';
+          x = hero.x - shift;
+        } else {
+          y = hero.y + 36 * zoom;
+        }
       }
       door.tag = [x - half * zoom, y - 22 * zoom, x + half * zoom, y + 22 * zoom];
       g.save();
@@ -775,7 +852,7 @@ const refugio = (() => {
       g.scale(s, s);
       g.clip(mask.path);
       // Uma silhueta suave permite acompanhar o jogador atrás das pedras altas.
-      g.globalAlpha = mask.bottom - mask.top > 135 ? 0.84 : 1;
+      g.globalAlpha = room.room === 'banho' ? 0.55 : mask.bottom - mask.top > 135 ? 0.84 : 1;
       g.drawImage(room.scene, 0, 0, width, height);
       g.restore();
     }
@@ -805,6 +882,11 @@ const refugio = (() => {
       o.y *= s;
       o.radius = o.to ? 78 : 62;
       o.lift = o.to ? 0 : Math.max(26, Math.min(150, o.y - s * o.box[1] - 13));
+      if (room.room === 'banho' && !o.to) {
+        o.hintX = ((o.box[0] + o.box[2]) * s) / 2;
+        o.hintY = ({ bica: 318, lavar: 360, varal: 185, 'pilar-banho': 488, toalhas: 362 })[o.id] * s;
+        if (o.id === 'bica' || o.id === 'lavar') o.rinse = true;
+      }
       if (o.person || o.id === 'sol-partido' || o.id === 'poste') {
         o.hintX = ((o.box[0] + o.box[2]) * s) / 2;
         o.hintY = o.id === 'sol-partido' ? 99 * s : o.box[1] * s - 6;
@@ -825,6 +907,8 @@ const refugio = (() => {
       g.fillRect(cam.x - 3, cam.y - 3, cam.w + 6, cam.h + 6);
       g.imageSmoothingEnabled = true;
       g.drawImage(room.scene, 0, 0, room.width, room.height);
+      if (room.room === 'banho') banho.water(g, room, t, cam);
+      if (room.room === 'dormitorio') banho.stairs(g, room);
       if (room.room === 'dormitorio' && room.repaired && !room.changing)
         batidas.draw(g, room.scale, knockTime);
       frestas.stone(g, room, t, cam);
@@ -833,7 +917,7 @@ const refugio = (() => {
     room.weather = (g, cam, t, hero, showDoors) => {
       cover(g, room, hero);
       frestas.air(g, room, t, cam);
-      if (showDoors) markers(g, room, cam);
+      if (showDoors) markers(g, room, cam, hero);
     };
   }
   function arrival(room, origin) {
@@ -854,9 +938,12 @@ const refugio = (() => {
       if (!state.examined.includes(id)) state.examined.push(id);
       save();
     };
+    if (o.id === 'varal') return banho.line(state, say, remember);
     if (o.id === 'poste') return batidas.post(state, say, remember);
     if (!o.person) {
       const lines = o.words.map((text) => ['Exilado', text]);
+      if (o.id === 'pilar-banho' && state.examined.includes('barquinho'))
+        lines.push(['Exilado', 'A mesma cauda torta do peixe no barquinho da Lira.']);
       if (o.id === 'varanda-oeste' && state.examined.includes('tali.0'))
         lines.push(
           ['Exilado', 'Uma segunda tigela. Depois, bem baixinho… “Tá me ouvindo?”'],

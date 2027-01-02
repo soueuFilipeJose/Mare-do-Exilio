@@ -33,6 +33,7 @@ const retratos = (() => {
     tenda: ['cura', 'exilado'],
     trono: ['princesa', 'lira', 'ancia', 'maga', 'exilado'],
     comum: ['sena', 'tali', 'brina', 'ione', 'exilado'],
+    banho: ['exilado'],
     dormitorio: ['zelia', 'zelia-susto', 'zelia-toalha', 'exilado-oculos', 'exilado'],
   };
   const files = new Map();
