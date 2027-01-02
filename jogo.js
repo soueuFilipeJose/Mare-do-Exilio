@@ -163,6 +163,8 @@
   let repair,
     activity = null;
   function goal() {
+    if (map.room === 'ala')
+      return [ala.treated(state) ? 'Explore a ala médica' : map.hint, '', null];
     if (map.room === 'banho')
       return [banho.pending(state) ? 'Estenda o pano no varal' : map.hint, '', null];
     if (repair?.active && (map.room === 'comum' || map.room === 'dormitorio')) {
@@ -800,6 +802,7 @@
     $('hud').hidden = mode !== 'play';
     $('skipTent').hidden = mode !== 'tent';
     $('story').hidden = mode !== 'story';
+    $('consultation').hidden = mode !== 'consulta';
     if (mode !== 'story') clearChoices();
     $('veil').hidden = mode !== 'night';
   }
@@ -927,6 +930,19 @@
     panel.showModal();
     panel.scrollTop = 0;
     if (!matchMedia('(pointer:coarse)').matches) field.focus({ preventScroll: true });
+  }
+
+  // A ilustração fica aberta até o jogador decidir continuar, inclusive ao girar o aparelho.
+  function showTreatment(after) {
+    const view = $('consultation');
+    view.querySelector('img').src = map.treatment.src;
+    transition('consulta');
+    view.onclick = () => {
+      if (mode !== 'consulta') return;
+      view.onclick = null;
+      after();
+    };
+    view.focus({ preventScroll: true });
   }
 
   function say(lines, after, choices, read) {
@@ -1266,7 +1282,7 @@
           sceneTime = 0;
           return transition('knock');
         }
-        return refugio.examine(o, state, say, saveInteraction);
+        return refugio.examine(o, state, say, saveInteraction, showTreatment);
       }
       if (o.id === 'palacio' && state.heardIria) return crossRefuge('comum');
       if (o.id === 'entrada' || o.id === 'voltar') return passDoor();
@@ -1542,6 +1558,16 @@
           );
           if (state.heardIria) {
             if (map.room) {
+              if (map.room === 'ala') {
+                if (ala.treated(state)) {
+                  words('Dália trocou a faixa do meu braço. A maca dela fica à direita da bancada.');
+                  btn('Rever a consulta', () => {
+                    resume();
+                    showTreatment(() => transition('play'));
+                  });
+                }
+                if (state.examined.includes('dalia.0')) words('Cada flor que Dália traz na pele marca um nascimento no vale.');
+              }
               if (map.room === 'banho') {
                 if (state.examined.includes('bica')) words('Tirei o sal do mar na água que vem da encosta.');
                 if (banho.pending(state)) words('Ainda preciso pendurar o pano no varal à esquerda.');
@@ -1770,6 +1796,14 @@
     if (court) return court.key(e);
     if (mode === 'panel') {
       if ((tab === 'journal' && k === 'KeyJ') || (tab === 'preview' && k === 'KeyP')) resume();
+      return;
+    }
+    if (mode === 'consulta') {
+      if (k === 'KeyM') audioSwitch(!enabled);
+      if (action || k === 'Escape') {
+        e.preventDefault();
+        $('consultation').click();
+      }
       return;
     }
     if (mode === 'tent' && (action || k === 'Escape')) {
@@ -2206,7 +2240,7 @@
     screen.height = round(cam.h * filmScale);
     if (talkingTo) frameTalk();
     follow(0);
-    if (images[0]?.width && (mode === 'panel' || mode === 'story' || showingMovie)) draw();
+    if (images[0]?.width && (mode === 'panel' || mode === 'story' || mode === 'consulta' || showingMovie)) draw();
   }
 
   window.addEventListener('resize', resize);
@@ -2463,8 +2497,17 @@
     objects.push(hero, ...scenery);
     objects.sort((a, b) => a.y - b.y);
     for (const o of objects) {
-      if (o === hero) renderHero();
-      else if (o.paint) o.paint(ctx, t);
+      if (o === hero) {
+        if (map.actorScale) {
+          // A escala muda em torno dos pés, sem deslocar colisões, sombra ou reflexo.
+          ctx.save();
+          ctx.translate(hero.x, hero.y);
+          ctx.scale(map.actorScale, map.actorScale);
+          ctx.translate(-hero.x, -hero.y);
+          renderHero();
+          ctx.restore();
+        } else renderHero();
+      } else if (o.paint) o.paint(ctx, t);
       else if (inVillage() && o.name) vila.drawResident(ctx, o, t, talkingTo === o);
       else if (o.sprite) praia.drawObject(ctx, o, hero, t);
       else drawItem(o);

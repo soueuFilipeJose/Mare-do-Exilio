@@ -6,6 +6,7 @@ const refugio = (() => {
     comum: 'Salão comunitário',
     dormitorio: 'Dormitórios',
     banho: 'Salão de banho',
+    ala: 'Ala médica',
     vila: 'Vila do Vale',
   };
   const destinations = {
@@ -13,6 +14,7 @@ const refugio = (() => {
     comum: 'Voltar ao salão comunitário',
     dormitorio: 'Ir aos dormitórios',
     banho: 'Descer ao salão de banho',
+    ala: 'Ir à ala médica',
     vila: 'Sair para a vila',
   };
   const door = (to, x, y, box, landing, label) => ({
@@ -240,7 +242,7 @@ const refugio = (() => {
       scale: 1.45,
       extras: { ceia: 'refugio/ceia', artesa: 'refugio/artesas' },
       hint: 'À direita ficam os dormitórios',
-      note: 'Na escada de cima fica a sala do trono. O corredor à direita leva aos dormitórios. O da esquerda desabou. A escada ao sul dá na vila.',
+      note: 'Na escada de cima fica a sala do trono. A bandeira da folha branca ao lado da escada indica a ala médica. O corredor à direita leva aos dormitórios. O da esquerda desabou. A escada ao sul dá na vila.',
       spawn: [769, 423, 4],
       fires: [
         [594, 292, 0.78],
@@ -269,6 +271,7 @@ const refugio = (() => {
         [720, 188, 800, 249],
         [658, 226, 867, 403],
         [268, 404, 1307, 544],
+        [1142, 368, 1218, 433],
         [390, 391, 537, 435],
         [630, 383, 904, 429],
         [104, 512, 1450, 726],
@@ -300,6 +303,7 @@ const refugio = (() => {
       ],
       places: [
         door('trono', 760, 207, [680, 55, 842, 248], [760, 298, 0], [760, 150, 'N']),
+        door('ala', 1182, 394, [1091, 228, 1314, 420], [1193, 482, 0], [1182, 349, 'N']),
         door('dormitorio', 1469, 457, [1416, 300, 1535, 524], [1333, 508, 6], [1463, 385, 'E']),
         door('vila', 756, 951, [524, 898, 967, 1023], [751, 829, 4], [754, 957, 'S']),
         talk(
@@ -447,8 +451,10 @@ const refugio = (() => {
         ),
       ],
     },
+    ala: ala.create(door, prop, talk),
     banho: {
       image: 'banho',
+      actorScale: 1.4,
       scale: 1.25,
       extras: { gestures: 'refugio/gestos' },
       hint: 'Banho à direita · Lavagem à esquerda',
@@ -507,6 +513,7 @@ const refugio = (() => {
     },
     dormitorio: {
       image: 'redes',
+      actorScale: 1.05,
       scale: 0.97,
       extras: { artesa: 'refugio/artesas', stair: 'refugio/comum' },
       hint: 'Procure uma cama livre',
@@ -563,7 +570,7 @@ const refugio = (() => {
           'zelia',
           502,
           521,
-          [393, 343, 474, 478],
+          [391, 336, 476, 478],
           'Zélia',
           'Pode entrar. Dessa vez a cortina está no lugar.',
           [
@@ -695,6 +702,7 @@ const refugio = (() => {
       paint(g, t) {
         g.save();
         g.translate(Math.round(X), Math.round(Y));
+        if (room.actorScale) g.scale(room.actorScale, room.actorScale);
         g.fillStyle = '#180f086b';
         g.beginPath();
         g.ellipse(0, -2, radius * room.scale, Math.max(6, radius * 0.32), 0, 0, 2 * Math.PI);
@@ -707,6 +715,11 @@ const refugio = (() => {
   }
   function inhabitants(room) {
     if (room.room === 'banho') return [];
+    if (room.room === 'ala')
+      return [figure(room, 1056, 464, 21, (g, t) => {
+        const height = 118 + 0.76 * Math.sin(t * 1.85);
+        g.drawImage(room.doctor, -39.33, -height, 78.66, height);
+      })];
     const diner = (index, x, y) =>
       figure(room, x, y, 21, (g, t) => {
         const h = 80 + 0.65 * Math.sin(t * 1.69 + index * 3);
@@ -795,8 +808,14 @@ const refugio = (() => {
         const top = left < (innerWidth < 900 ? 272 : 370) ? 174 : right < 212 ? 121 : 0;
         y = Math.max(y, cam.y + (Math.min(top, innerHeight * 0.36) * cam.h) / innerHeight);
       }
+      if (room.room === 'ala' && dir === 'S' && innerWidth < innerHeight) {
+        // Em pé, a saída pode ficar sob o controle de movimento.
+        const gap = (155 * cam.h) / innerHeight;
+        if (x - pad < cam.x + (135 * cam.w) / innerWidth && y > cam.y + cam.h - gap)
+          y = cam.y + cam.h - gap;
+      }
       // Ao sair da escada, deixe o personagem visível sob a indicação de retorno.
-      if (room.room === 'banho' && y > hero.y - 118 && y < hero.y + 23 &&
+      if (room.room === 'banho' && y > hero.y - 118 * room.actorScale && y < hero.y + 23 &&
           Math.abs(hero.x - x) < pad + 23) {
         const shift = pad + 34;
         if (hero.x + shift + pad < cam.x + cam.w) {
@@ -907,6 +926,8 @@ const refugio = (() => {
       g.fillRect(cam.x - 3, cam.y - 3, cam.w + 6, cam.h + 6);
       g.imageSmoothingEnabled = true;
       g.drawImage(room.scene, 0, 0, room.width, room.height);
+      if (room.room === 'comum') ala.entrance(g, room, t);
+      if (room.room === 'ala') ala.details(g, room, t);
       if (room.room === 'banho') banho.water(g, room, t, cam);
       if (room.room === 'dormitorio') banho.stairs(g, room);
       if (room.room === 'dormitorio' && room.repaired && !room.changing)
@@ -933,11 +954,13 @@ const refugio = (() => {
       { atrio: 'comum', refeitorio: 'comum', arquivo: 'trono', aposentos: 'dormitorio' }[from] ?? from;
     if (has(key)) Object.assign(state, { area: key, ...rooms[key].spawn });
   }
-  function examine(o, state, say, save) {
+  function examine(o, state, say, save, showArt) {
     const remember = (id) => {
       if (!state.examined.includes(id)) state.examined.push(id);
       save();
     };
+    if (['dalia', 'maca', 'leitos'].includes(o.id))
+      return ala.examine(o, state, say, remember, showArt);
     if (o.id === 'varal') return banho.line(state, say, remember);
     if (o.id === 'poste') return batidas.post(state, say, remember);
     if (!o.person) {

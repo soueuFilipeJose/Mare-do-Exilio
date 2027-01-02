@@ -16,6 +16,7 @@ const retratos = (() => {
     Ione: 'ione',
     Brina: 'brina',
     Zélia: 'zelia',
+    Dália: 'dalia',
   };
   const corte = {
     arq: 'arqueira',
@@ -34,6 +35,7 @@ const retratos = (() => {
     trono: ['princesa', 'lira', 'ancia', 'maga', 'exilado'],
     comum: ['sena', 'tali', 'brina', 'ione', 'exilado'],
     banho: ['exilado'],
+    ala: ['dalia', 'exilado'],
     dormitorio: ['zelia', 'zelia-susto', 'zelia-toalha', 'exilado-oculos', 'exilado'],
   };
   const files = new Map();

@@ -273,7 +273,13 @@ const banho = (() => {
 
   const hits = [];
   function splash(hero, room, t, action = false) {
-    hits.push({ x: (hero.x + (action ? 26 : 0)) / room.scale, y: (hero.y - 16) / room.scale, t, action });
+    const scale = room.actorScale;
+    hits.push({
+      x: (hero.x + (action ? 26 * scale : 0)) / room.scale,
+      y: (hero.y - 16 * scale) / room.scale,
+      t,
+      action,
+    });
     if (hits.length > 12) hits.shift();
   }
   function reflection(g, actor, x, y, sub, t, wet) {
@@ -319,6 +325,7 @@ const banho = (() => {
     if (activity === 'bica' && phase > 0.36 && phase < 0.79) {
       g.save();
       g.translate(hero.x, hero.y);
+      g.scale(room.actorScale, room.actorScale);
       g.fillStyle = '#e4fbff';
       for (let i = 0; i < 14; i++) {
         const u = (phase - 0.36) * 4.1 - noise(i + 211);
