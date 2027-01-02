@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="conversa.css?v=vale4" />
     <link rel="stylesheet" href="palacio.css?v=sol1" />
     <link rel="stylesheet" href="ruinas.css?v=1" />
+    <link rel="stylesheet" href="retratos.css?v=busto1" />
   </head>
   <body>
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
@@ -99,6 +100,7 @@
           <button id="skipCinema">Pular</button>
         </div>
         <div id="subtitle" aria-live="polite" aria-atomic="true" hidden>
+          <img id="courtFace" alt="" draggable="false" />
           <strong id="role"></strong>
           <span id="words"></span>
         </div>
@@ -125,11 +127,13 @@
         <div id="content"></div>
       </dialog>
       <div id="story" aria-live="polite" hidden>
-        <button id="line">
-          <img id="face" src="assets/rosto.png?v=gruta1" alt="" />
-          <span><strong id="speakerName"></strong><span id="phrase"></span><small id="next"></small></span>
-        </button>
-        <div id="choices" role="group" aria-label="Respostas" hidden></div>
+        <div id="portrait" aria-hidden="true"><img id="face" alt="" draggable="false" /></div>
+        <div id="dialogue">
+          <button id="line">
+            <span><strong id="speakerName"></strong><span id="phrase"></span><small id="next"></small></span>
+          </button>
+          <div id="choices" role="group" aria-label="Respostas" hidden></div>
+        </div>
       </div>
     </main>
     <script src="cenario.js?v=gruta1"></script>
@@ -139,15 +143,16 @@
     <script src="mata.js?v=gruta1"></script>
     <script src="despertar.js?v=vale1"></script>
     <script src="desfiladeiro.js?v=vale1"></script>
-    <script src="vila.js?v=ruinas1"></script>
+    <script src="vila.js?v=busto1"></script>
     <script src="amanhecer.js?v=encontro1"></script>
     <script src="tenda.js?v=vale4"></script>
     <script src="personagem.js?v=vale4"></script>
     <script src="conversas.js?v=ruinas1"></script>
     <script src="iria.js?v=ruinas1"></script>
-    <script src="palacio.js?v=ruinas1"></script>
+    <script src="retratos.js?v=busto1"></script>
+    <script src="palacio.js?v=busto1"></script>
     <script src="frestas.js?v=1"></script>
-    <script src="refugio.js?v=ruinas1"></script>
-    <script src="jogo.js?v=ruinas1"></script>
+    <script src="refugio.js?v=busto1"></script>
+    <script src="jogo.js?v=busto1"></script>
   </body>
 </html>

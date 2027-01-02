@@ -1183,7 +1183,7 @@ const palacio = (() => {
       if (!stale) track.src = audioURL || src;
     }
     async function prepare() {
-      const [img] = await Promise.all([load(continuation), soundtrack()]);
+      const [img] = await Promise.all([load(continuation), soundtrack(), retratos.audience(lines)]);
       if (!continuation) img.exterior = behindGuard(world, lead === 'arqueira');
       img.fundos = {};
       for (const k of [
@@ -1213,6 +1213,7 @@ const palacio = (() => {
           label.textContent = current.name;
           text.textContent = current.text;
           cc.dataset.id = current.id;
+          retratos.subtitle(current);
         }
       }
       const plan = iria.plan(t - iria.start)?.stage ?? firstPlan(t);

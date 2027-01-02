@@ -32,7 +32,8 @@ const refugio = (() => {
     person,
     greeting,
     topics,
-    action: 'Falar com ' + (['lira', 'sena', 'tali'].includes(id) ? person : 'a ' + person.toLowerCase()),
+    action:
+      'Falar com ' + (['princesa', 'ancia', 'maga'].includes(id) ? 'a ' + person.toLowerCase() : person),
   });
   const rooms = {
     trono: {
@@ -235,7 +236,7 @@ const refugio = (() => {
     comum: {
       image: 'comum',
       scale: 1.45,
-      extras: { ceia: 'refugio/ceia' },
+      extras: { ceia: 'refugio/ceia', artesa: 'refugio/artesas' },
       hint: 'À direita ficam os dormitórios',
       note: 'Na escada de cima fica a sala do trono. O corredor à direita leva aos dormitórios. O da esquerda desabou. A escada ao sul dá na vila.',
       spawn: [769, 423, 4],
@@ -299,6 +300,58 @@ const refugio = (() => {
         door('trono', 760, 207, [680, 55, 842, 248], [760, 298, 0], [760, 150, 'N']),
         door('dormitorio', 1469, 457, [1416, 300, 1535, 524], [1333, 508, 6], [1463, 385, 'E']),
         door('vila', 756, 951, [524, 898, 967, 1023], [751, 829, 4], [754, 957, 'S']),
+        talk(
+          'ione',
+          372,
+          486,
+          [279, 354, 348, 464],
+          'Ione',
+          'Um passo pra cá, por favor. Se essa viga cair de novo, não quero ter que tirar você debaixo dela.',
+          [
+            [
+              'Você cuida dessas ruínas?',
+              'Sou a Ione. Minha mãe me ensinou a cortar pedra. Passei a vida aprendendo a fazer o contrário.',
+              ['Exilado', 'O contrário?'],
+              'Impedir que ela se parta. Encosta dois dedos nessa escora. Tá sentindo a pedra trabalhar?',
+            ],
+            [
+              'O que tem do outro lado?',
+              'Havia uma escada. A última vez que desci, a água já me batia na cintura.',
+              'Agora a madeira apodrece de dentro pra fora. Enquanto eu não trocar as vigas, ninguém passa.',
+            ],
+            [
+              'O que são esses riscos no pilar?',
+              'Minha mãe media a gente ali, na ponta de uma faca. Eu ficava na ponta dos pés.',
+              'Tá vendo dois riscos bem juntinhos? No de baixo ela já tinha descoberto.',
+            ],
+          ],
+        ),
+        talk(
+          'brina',
+          937,
+          487,
+          [961, 353, 1020, 472],
+          'Brina',
+          'Fica aí, só um instante. Quero ver se acertei a largura dos seus ombros.',
+          [
+            [
+              'Você fez a minha roupa?',
+              'Fiz só os remendos. A Mira queria cortar a camisa toda pra cuidar das suas costelas.',
+              'Meu nome é Brina. Se a costura pinicar, traz de volta. A camisa, no caso.',
+            ],
+            [
+              'Por que esse tapete tem tanta emenda?',
+              'Cada família que chega costura um pedaço. Aquele ali era a saia de festa da Sena.',
+              ['Exilado', 'E esse retalho aqui?'],
+              'Veio do que sobrou da sua manga. Agora você tem um pedacinho do salão também.',
+            ],
+            [
+              'O que está tecendo?',
+              'Uma corda de três fios. Se um arrebentar, os outros dois aguentam.',
+              'Vai segurar as cortinas do dormitório. Adivinha quem perdeu a vez de tomar banho enquanto eu termino?',
+            ],
+          ],
+        ),
         prop(
           'escombros',
           215,
@@ -395,7 +448,7 @@ const refugio = (() => {
     dormitorio: {
       image: 'redes',
       scale: 0.97,
-      extras: {},
+      extras: { artesa: 'refugio/artesas' },
       hint: 'Procure uma cama livre',
       note: 'Esticaram cordas entre as colunas pra pendurar redes e separar as famílias. Pelo vão à esquerda, volto ao salão comunitário.',
       spawn: [351, 521, 2],
@@ -444,6 +497,33 @@ const refugio = (() => {
       ],
       places: [
         door('comum', 48, 484, [0, 296, 119, 539], [253, 519, 2], [61, 389, 'O']),
+        talk(
+          'zelia',
+          502,
+          521,
+          [393, 343, 474, 478],
+          'Zélia',
+          'Pode entrar. Dessa vez a cortina está no lugar.',
+          [
+            [
+              'O que você faz aqui?',
+              'Lavo os tecidos na nascente e distribuo a roupa de cama. De vez em quando, tento trocar a minha.',
+              ['Exilado', 'Eu mereci essa.'],
+              'Mereceu. Mas eu tava mesmo querendo conhecer você. Só tinha planejado usar o vestido.',
+            ],
+            [
+              'Ainda tem uma cama livre?',
+              'A do outro lado, perto das raízes. Se ela ranger, dá uma olhada no pé da cama.',
+              'E se ouvir meu nome no escuro, pergunta quem chamou. As meninas daqui falam dormindo.',
+            ],
+            [
+              'Como eu aviso antes de entrar?',
+              'Dá duas batidinhas no poste. Se eu responder com duas, pode entrar.',
+              ['Exilado', 'E se forem três?'],
+              'Aí é porque eu quero que você entre e feche a cortina.',
+            ],
+          ],
+        ),
         prop(
           'pouso',
           1163,
@@ -576,8 +656,17 @@ const refugio = (() => {
         g.scale(111 / 824, (111 + Math.sin(t * 1.8 + index * 3) * 0.65) / 824);
         g.drawImage(room.cast, top, 0, 342, 865, top - center, -854, 342, 865);
       });
-    if (room.room === 'comum') return [diner(0, 201, 546), diner(1, 345, 642)];
-    if (room.room !== 'trono') return [];
+    // Os pés permanecem no ponto da colisão nas duas poses de Zélia.
+    const worker = (index, x, y, size) =>
+      figure(room, x, y, 15, (g, t) => {
+        const cell = index === 3 && room.changing ? 2 : index;
+        const h = size + 0.75 * Math.sin(1.91 * t + index * 2.37);
+        if (index === 3) g.scale(-1, 1);
+        g.drawImage(room.artesa, cell * 192, 19, 192, 463, (-size * 96) / 463, -h, (size * 192) / 463, h);
+      });
+    if (room.room === 'comum')
+      return [diner(0, 201, 546), diner(1, 345, 642), worker(0, 314, 457, 115), worker(1, 990, 463, 110)];
+    if (room.room === 'dormitorio') return [worker(3, 433, 472, 121)];
     return [
       figure(room, 757, 305, 43, (g) => {
         const w = 157;
@@ -601,8 +690,9 @@ const refugio = (() => {
     if (!pending.has(key)) {
       const room = rooms[key];
       const files = Object.entries({ scene: 'refugio/' + room.image, ...room.extras });
-      const request = Promise.all(files.map(async ([id, path]) => [id, await image(path)]))
-        .then((pairs) => {
+      const pictures = Promise.all(files.map(async ([id, path]) => [id, await image(path)]));
+      const request = Promise.all([pictures, retratos.prepare(key)])
+        .then(([pairs]) => {
           Object.assign(room, Object.fromEntries(pairs));
           frestas.prepare();
           room.people = inhabitants(room);
@@ -737,10 +827,10 @@ const refugio = (() => {
       frestas.stone(g, room, t, cam);
       return room.people;
     };
-    room.weather = (g, cam, t, hero) => {
+    room.weather = (g, cam, t, hero, showDoors) => {
       cover(g, room, hero);
       frestas.air(g, room, t, cam);
-      markers(g, room, cam);
+      if (showDoors) markers(g, room, cam);
     };
   }
   function arrival(room, origin) {
@@ -797,7 +887,107 @@ const refugio = (() => {
         run: () => say([[o.person, o.id === 'princesa' ? 'Queira voltar.' : 'Até mais.']]),
       },
     ];
-    say([[o.person, o.greeting]], null, choices);
+    const knows = (topic) => state.examined.includes(topic);
+    let greeting = o.greeting;
+    if (o.id === 'ione' && knows('entalhe'))
+      greeting = 'Vi você contando os riscos no pilar. Encontrou o mais baixo?';
+    if (o.id === 'brina' && metZelia(state))
+      greeting =
+        'Pelo grito, já conheceu a Zélia. Se ela perguntar, falta só um nó pra acabar a corda. Entre nós dois… faltam uns trinta.';
+    if (o.id === 'zelia' && knows('zelia.oculos'))
+      greeting = 'Você de novo! Pode ficar de óculos, eu já me vesti.';
+    if (o.id === 'zelia' && knows('zelia.cortina'))
+      greeting = 'Olha só. A cortina continua de pé. Você leva jeito.';
+    say([[o.person, greeting]], null, choices);
   }
-  return { rooms, prepare, arrival, examine, has, relocate };
+
+  const metZelia = (state) =>
+    state.examined.includes('zelia.cortina') || state.examined.includes('zelia.oculos');
+
+  // Até o último diálogo a cena pode ser retomada se o navegador for fechado.
+  // Rever o encontro pelo diário preserva tanto a escolha original quanto a posição.
+  function meetZelia(state, hero, say, save, replay = false) {
+    if (!replay && metZelia(state)) return;
+    const room = rooms.dormitorio;
+    const before = hero.d;
+    const startled = 'zelia-susto',
+      towel = 'zelia-toalha',
+      shy = 'exilado-oculos';
+    room.changing = true;
+    const toward = hero.x < 433 * room.scale ? 2 : 6;
+    const turnAway = () => {
+      hero.d = (toward + 4) % 8;
+    };
+    hero.d = toward;
+    const finish = (choice) => {
+      room.changing = false;
+      hero.d = toward;
+      const answer =
+        choice === 'oculos'
+          ? 'Pode pôr os óculos de volta. E eu aqui achando que você ficava mais bonito sem eles…'
+          : 'Pronto. A cortina ficou até mais reta que antes. Obrigada.';
+      say(
+        [
+          ['Zélia', answer],
+          ['Exilado', 'Já posso olhar?'],
+          [
+            'Zélia',
+            'Pode. Eu levei a manhã inteira escolhendo esse vestido. Seria uma pena se você nem reparasse.',
+          ],
+          ['Zélia', 'Sou Zélia. Ah, e a cama livre fica lá no fundo, perto das raízes.'],
+        ],
+        () => {
+          if (replay) hero.d = before;
+          else {
+            state.examined.push('zelia.' + choice);
+            save();
+          }
+        },
+      );
+    };
+    function help(choice, lines) {
+      say(lines, () => finish(choice));
+    }
+    say(
+      [
+        ['Zélia', 'Ei! Vira de costas! Eu tô me trocando!', startled],
+        ['Exilado', 'Desculpa! Disseram que tinha uma cama livre…', shy, turnAway],
+        ['Zélia', 'Tem. E tinha uma cortina também. Você tá pisando nela.', startled],
+        ['Exilado', 'Eu achei que fosse um tapete.', shy],
+        [
+          'Zélia',
+          'Me ajuda a levantar? Eu tô com o vestido numa mão. A outra não pode largar a toalha.',
+          towel,
+        ],
+      ],
+      null,
+      [
+        {
+          id: 'cortina',
+          label: 'Seguro a cortina pra você.',
+          run: () =>
+            help('cortina', [
+              ['Exilado', 'Pronto. Pode se trocar.', shy],
+              [
+                'Zélia',
+                'Um pouquinho mais alto… Isso. Agora eu só vejo a pontinha vermelha da sua orelha.',
+                towel,
+              ],
+              ['Exilado', 'As duas estão assim.', shy],
+            ]),
+        },
+        {
+          id: 'oculos',
+          label: 'Quer que eu tire os óculos também?',
+          run: () =>
+            help('oculos', [
+              ['Exilado', 'Quer que eu tire os óculos também?', shy],
+              ['Zélia', 'Quero. Por curiosidade minha. O pano já cobre tudo.', towel],
+              ['Exilado', 'Ainda bem que um de nós tá se divertindo.', shy],
+            ]),
+        },
+      ],
+    );
+  }
+  return { rooms, prepare, arrival, examine, has, relocate, meetZelia, metZelia };
 })();

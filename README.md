@@ -69,9 +69,11 @@ A princesa conta o que aconteceu em Iriá há 23 anos. A prévia da continuaçã
 
 O refúgio ocupa o que restou de uma construção anterior à vila. As tochas se inclinam com a corrente de ar. As folhas que cobrem as frestas cortam a luz e projetam sombras na pedra.
 
-- **Salão comunitário.** É a primeira sala para quem sobe da vila. À esquerda, antes da passagem que desabou, Sena e Tali comem sentadas nas esteiras. A escadaria ao norte leva ao trono. À direita fica o caminho para os dormitórios. A saída ao sul dá na vila.
+- **Salão comunitário.** À esquerda, Ione cuida das escoras perto da passagem que desabou. Sena e Tali comem nas esteiras. À direita, procure Brina, a tecelã, antes de seguir para os dormitórios. A escadaria ao norte leva ao trono e a saída ao sul dá na vila.
 - **Sala do trono.** Converse com a princesa, Lira, a conselheira ou a feiticeira. Suba à varanda à esquerda depois de falar com Tali. Siga o tapete rasgado para descer ao salão.
-- **Dormitórios.** Há redes presas às colunas e panos separando os estrados. Procure uma cama livre e examine o que Lira deixou atrás da cortina.
+- **Dormitórios.** Na primeira visita, você encontra Zélia se trocando atrás de uma cortina caída. Ela se lembra da sua resposta. Depois, procure uma cama livre e examine o que Lira deixou atrás da cortina. Para experimentar outra resposta sem alterar a partida, abra o diário dentro do dormitório e escolha **Rever o encontro com Zélia**.
+
+Os retratos acompanham quem está falando, da praia à sala do trono. Para avançar, toque na tela ou use **E**, **Espaço** ou **Enter**. Quando aparecerem respostas, toque na opção ou use a tecla numérica correspondente.
 
 Se você já tinha uma partida salva no interior, a primeira visita reposiciona o personagem em um trecho livre das ruínas e mantém a ficha e as conversas.
 
@@ -122,6 +124,7 @@ Após extrair o ZIP, abra `index.html` com a pasta `assets` ao lado. Também é 
 - `amanhecer.js` anima os olhos, as mãos, a armação dos óculos e a lona. A prancha `olhar.webp` contém os 80 quadros da abertura dos olhos, da piscada e da mudança de foco. A caminhada final usa a mesma folha de movimento da exploração.
 - `palacio.js` e `iria.js` controlam a audiência, as lembranças e a animação facial. A segunda parte reaproveita os temas musicais da praia e do salão.
 - `refugio.js` define as três salas do refúgio, as passagens, as colisões e as conversas. O jogo carrega cada sala na primeira visita.
+- `retratos.js` associa as vozes aos desenhos em `assets/retratos/` e carrega as poses usadas em cada área. `retratos.css` ajusta os retratos e as falas para telas em pé e deitadas.
 - `frestas.js` anima as chamas, as fagulhas, as sombras das folhas e a poeira na luz. Os três ambientes compartilham as texturas dos efeitos.
 - `tenda.js` define a tenda de cura, a área em que é possível andar, as interações e a luz da lamparina. As posições das elfas estão em `vila.js` e `tenda.js`. As folhas de movimento usam 24 quadros por ciclo. Lia tem uma pose adicional para a conversa.
 - `conversas.js` reúne falas, condições e memória dos encontros. `personagem.js` define os atributos, a distribuição de pontos e a validação da ficha ao carregar uma partida.

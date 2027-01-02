@@ -17,10 +17,7 @@ const vila = (() => {
     'portao',
     'lia',
     'guarda',
-    'rosto-lia',
-    'rosto-guarda',
     'arqueira',
-    'rosto-arqueira',
   ];
   // No atalho da vila carregamos apenas as peças reutilizadas dos outros mapas.
   const praiaSprites = [

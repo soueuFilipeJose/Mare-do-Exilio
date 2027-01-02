@@ -30,11 +30,7 @@
     new Promise((done, fail) => {
       const img = (images[id] = new Image());
       img.onload = () => {
-        if (
-          typeof id === 'string' &&
-          !id.startsWith('rosto-') &&
-          !['colheita', 'leito', 'lona', 'livre', 'olhar'].includes(id)
-        )
+        if (typeof id === 'string' && !['colheita', 'leito', 'lona', 'livre', 'olhar'].includes(id))
           images[id] = artwork(img);
         done();
       };
@@ -242,9 +238,10 @@
   let forestReady, villageReady, tentReady, roomReady;
   function loadRoom() {
     if (!roomReady)
-      roomReady = Promise.all(
-        ['interior', 'cura', 'rosto-cura'].map((id) => load(id, 'vila/' + id + '.webp?v=vale4')),
-      )
+      roomReady = Promise.all([
+        retratos.prepare('tenda'),
+        ...['interior', 'cura'].map((id) => load(id, 'vila/' + id + '.webp?v=vale4')),
+      ])
         .then(() => enfermaria.prepare(images))
         .catch((e) => {
           roomReady = null;
@@ -255,6 +252,7 @@
   function loadVillage() {
     if (!villageReady)
       villageReady = Promise.all([
+        retratos.prepare('vila'),
         previewVillage ? loadForestSprites(vila.mataSprites) : loadForest(),
         ...vila.arquivos.map((name) => load(name, 'vila/' + name + '.webp?v=encontro1')),
       ])
@@ -335,6 +333,7 @@
       transition('play');
       veil.classList.add('uncover');
       save();
+      if (map.room === 'dormitorio' && to === 'dormitorio') refugio.meetZelia(state, hero, say, save);
       setTimeout(() => {
         if (mode !== 'loading') veil.hidden = true;
       }, 210);
@@ -822,17 +821,12 @@
     choices.firstElementChild.focus({ preventScroll: true });
     frameTalk();
   }
-  // Medir o espaço livre só na abertura de uma escolha ou ao girar a tela.
-  // Em paisagem, o interlocutor fica no mesmo lado do retrato, fora da lista.
+  // O retrato ocupa a lateral esquerda em paisagem e o espaço acima da fala em pé.
   function frameTalk() {
     if (!talkingTo) return;
-    const split = innerHeight <= 540 && innerWidth > 560;
-    const right = talkingTo.id === 'guarda' || map === enfermaria;
-    $('story').classList.toggle('reverse', split && right);
-    cam.talkX = split ? (right ? 0.75 : 0.25) : 0.5;
-    const margin = innerHeight < 700 ? 12 : 30;
-    const limit = choices.hidden ? 0.49 : ($('line').offsetTop - margin) / innerHeight;
-    cam.talkY = clamp(limit, 0.21, innerHeight <= 540 ? 0.42 : 0.47);
+    const wide = innerWidth > innerHeight * 1.04;
+    cam.talkX = wide ? 0.65 : 0.5;
+    cam.talkY = wide ? 0.38 : 0.45;
   }
   function choiceKey(e, action) {
     const k = e.code;
@@ -842,7 +836,8 @@
     if (k === 'Tab') return;
     if (k === 'Escape') {
       e.preventDefault();
-      items.at(-1).click();
+      // Esc pode encerrar uma conversa, mas não deve decidir pelo jogador.
+      items.find((item) => ['leave', 'later'].includes(item.dataset.answer))?.click();
       return;
     }
     if (num >= 1 && num <= items.length) {
@@ -923,11 +918,9 @@
       if (onFinish) onFinish();
       return;
     }
-    const [person, phrase, glance] = story.shift();
-    if (showingMovie) {
-      speech = despertar.line(person, phrase, elapsed, glance);
-      $('story').dataset.voice = person;
-    } else delete $('story').dataset.voice;
+    const [person, phrase, glance, gesture] = story.shift();
+    gesture?.();
+    if (showingMovie) speech = despertar.line(person, phrase, elapsed, glance);
     if (!story.length && onRead) {
       onRead();
       onRead = null;
@@ -940,20 +933,8 @@
           ? state.player.name
           : person;
     $('phrase').textContent = phrase;
-    const face = $('face');
-    const resident = map.room && map.places.find((p) => p.person === person);
-    const portrait =
-      person === 'Exilado'
-        ? 'assets/rosto.png?v=gruta1'
-        : resident
-          ? 'assets/refugio/rosto-' + resident.id + '.webp'
-          : talkingTo?.name === person
-            ? images['rosto-' + talkingTo.id].src
-            : null;
-    if (portrait && face.getAttribute('src') !== portrait) face.src = portrait;
-    face.hidden = !portrait;
-    if (talkingTo || map.room) $('story').dataset.voice = person;
-    $('next').textContent = story.length
+    retratos.story(person, glance, showingMovie);
+    $('next').textContent = story.length || (onFinish && map.changing)
       ? 'Continuar  ▸'
       : showingMovie
         ? 'Fechar os olhos  ▸'
@@ -975,6 +956,7 @@
   function loadMovie() {
     if (!movie)
       movie = Promise.all([
+        retratos.prepare('resgate'),
         load('desfiladeiro', 'mata/desfiladeiro.webp'),
         load('colheita', 'mata/colheita.webp'),
         load('queda', 'queda.png'),
@@ -1520,6 +1502,11 @@
           );
           if (state.heardIria) {
             if (map.room) {
+              if (map.room === 'dormitorio' && refugio.metZelia(state))
+                btn('Rever o encontro com Zélia', () => {
+                  resume();
+                  refugio.meetZelia(state, hero, say, save, true);
+                });
               words('Passagens', '', 'h2');
               for (const p of active().filter((p) => p.to))
                 btn(p.action, () => {
@@ -1707,6 +1694,9 @@
   };
   $('act').onclick = () => interact();
   $('line').onclick = advance;
+  $('story').onclick = (e) => {
+    if (mode === 'story' && $('choices').hidden && !e.target.closest('button')) advance();
+  };
   $('closePanel').onclick = resume;
   panel.addEventListener('cancel', (e) => {
     e.preventDefault();
@@ -2379,7 +2369,7 @@
       else if (o.sprite) praia.drawObject(ctx, o, hero, t);
       else drawItem(o);
     }
-    map.weather(ctx, cam, t, hero);
+    map.weather(ctx, cam, t, hero, mode === 'play');
     if (map === praia && state.fire) {
       ctx.fillStyle = '#71695814';
       ctx.fillRect(cam.x, cam.y, cam.w, cam.h);
@@ -2441,6 +2431,7 @@
   }
   const beachFiles = previewVillage ? [...vila.praiaSprites, ...cenarioPraia.itens] : cenarioPraia.arquivos;
   Promise.all([
+    ...(!previewVillage ? [retratos.prepare('praia')] : []),
     ...beachFiles.map((name) => load(name, 'praia/' + name + '.png')),
     ...acts.map((name, i) => load(i, name.toLowerCase() + '.png')),
   ])
@@ -2458,6 +2449,7 @@
         $('loading').hidden = true;
       }
       draw();
+      if (map.room === 'dormitorio' && previewPalace === false) refugio.meetZelia(state, hero, say, save);
       if (previewPalace) show('palacePreview');
       else if (map === vila && state.escort && !state.audience && !fromTent) enterCourt(state.escort);
       if (previewCave && params.get('cena') === '1') {
