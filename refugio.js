@@ -524,6 +524,7 @@ const refugio = (() => {
             ],
           ],
         ),
+        prop('poste', 367, 449, [355, 255, 445, 342], 'Examinar o poste'),
         prop(
           'pouso',
           1163,
@@ -804,7 +805,7 @@ const refugio = (() => {
       o.y *= s;
       o.radius = o.to ? 78 : 62;
       o.lift = o.to ? 0 : Math.max(26, Math.min(150, o.y - s * o.box[1] - 13));
-      if (o.person || o.id === 'sol-partido') {
+      if (o.person || o.id === 'sol-partido' || o.id === 'poste') {
         o.hintX = ((o.box[0] + o.box[2]) * s) / 2;
         o.hintY = o.id === 'sol-partido' ? 99 * s : o.box[1] * s - 6;
       }
@@ -819,11 +820,13 @@ const refugio = (() => {
       const [l, t, r, b] = o.box;
       return (x >= l * s && x <= r * s && y >= t * s && y <= b * s) || Math.hypot(x - o.x, y - o.y) < 26;
     };
-    room.draw = (g, cam, t) => {
+    room.draw = (g, cam, t, knockTime) => {
       g.fillStyle = '#11100e';
       g.fillRect(cam.x - 3, cam.y - 3, cam.w + 6, cam.h + 6);
       g.imageSmoothingEnabled = true;
       g.drawImage(room.scene, 0, 0, room.width, room.height);
+      if (room.room === 'dormitorio' && room.repaired && !room.changing)
+        batidas.draw(g, room.scale, knockTime);
       frestas.stone(g, room, t, cam);
       return room.people;
     };
@@ -851,6 +854,7 @@ const refugio = (() => {
       if (!state.examined.includes(id)) state.examined.push(id);
       save();
     };
+    if (o.id === 'poste') return batidas.post(state, say, remember);
     if (!o.person) {
       const lines = o.words.map((text) => ['Exilado', text]);
       if (o.id === 'varanda-oeste' && state.examined.includes('tali.0'))
@@ -865,9 +869,22 @@ const refugio = (() => {
         ]);
       return say(lines, () => remember(o.id));
     }
+    function task() {
+      const option = batidas.request(o.id, state);
+      if (!option) return [];
+      const { id, label, lines } = option;
+      return [{ id, label, run: () => say([['Exilado', label], ...lines], () => remember(id)) }];
+    }
     const choices = () => [
+      ...task(),
       ...o.topics.map(([label, ...lines], i) => {
         const id = o.id + '.' + i;
+        if (id === 'brina.2' && state.examined.includes('poste.corda')) {
+          lines = [
+            'Outra corda, agora pras redes. Fiz com três fios, igual à que te dei.',
+            'Essa vai ter que aguentar a Sena, a Tali e o prato de sopa das duas.',
+          ];
+        }
         return {
           id,
           label,
@@ -898,7 +915,7 @@ const refugio = (() => {
       greeting = 'Você de novo! Pode ficar de óculos, eu já me vesti.';
     if (o.id === 'zelia' && knows('zelia.cortina'))
       greeting = 'Olha só. A cortina continua de pé. Você leva jeito.';
-    say([[o.person, greeting]], null, choices);
+    say([[o.person, batidas.greeting(o.id, state) || greeting]], null, choices);
   }
 
   const metZelia = (state) =>
@@ -918,10 +935,12 @@ const refugio = (() => {
     const turnAway = () => {
       hero.d = (toward + 4) % 8;
     };
-    hero.d = toward;
+    const turnBack = () => {
+      hero.d = toward;
+    };
+    turnBack();
     const finish = (choice) => {
       room.changing = false;
-      hero.d = toward;
       const answer =
         choice === 'oculos'
           ? 'Pode pôr os óculos de volta. E eu aqui achando que você ficava mais bonito sem eles…'
@@ -933,15 +952,15 @@ const refugio = (() => {
           [
             'Zélia',
             'Pode. Eu levei a manhã inteira escolhendo esse vestido. Seria uma pena se você nem reparasse.',
+            null,
+            turnBack,
           ],
           ['Zélia', 'Sou Zélia. Ah, e a cama livre fica lá no fundo, perto das raízes.'],
         ],
         () => {
           if (replay) hero.d = before;
-          else {
-            state.examined.push('zelia.' + choice);
-            save();
-          }
+          else state.examined.push('zelia.' + choice);
+          save();
         },
       );
     };

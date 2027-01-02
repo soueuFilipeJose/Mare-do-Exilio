@@ -79,6 +79,12 @@ Se você já tinha uma partida salva no interior, a primeira visita reposiciona 
 
 Toque nas portas e nos objetos ou aproxime-se e pressione **E**. No diário, use **Passagens** e **Caminhar até** para localizar as saídas e os pontos de interesse. O jogo salva a sala atual e as conversas. Rever a cena pelo diário mantém a sua posição.
 
+### Duas batidas
+
+Depois do primeiro encontro nos [dormitórios](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=refugio&sala=dormitorio), fale com Zélia de novo e escolha **Quer ajuda com a cortina?**. É uma tarefa opcional. Você pode seguir até a cama livre quando quiser.
+
+No salão, peça o pino de madeira a Ione e a corda a Brina, na ordem que preferir. Abra o diário para consultar o que falta ou caminhar até cada uma delas. Volte ao poste ao lado de Zélia, escolha **Prender a cortina** e depois **Dar duas batidas**. Com o som desligado, observe o movimento da alça. A resposta de Zélia leva em conta sua escolha no primeiro encontro.
+
 ## Controles
 
 | Ação | Teclado | Toque ou mouse |
@@ -124,6 +130,7 @@ Após extrair o ZIP, abra `index.html` com a pasta `assets` ao lado. Também é 
 - `amanhecer.js` anima os olhos, as mãos, a armação dos óculos e a lona. A prancha `olhar.webp` contém os 80 quadros da abertura dos olhos, da piscada e da mudança de foco. A caminhada final usa a mesma folha de movimento da exploração.
 - `palacio.js` e `iria.js` controlam a audiência, as lembranças e a animação facial. A segunda parte reaproveita os temas musicais da praia e do salão.
 - `refugio.js` define as três salas do refúgio, as passagens, as colisões e as conversas. O jogo carrega cada sala na primeira visita.
+- `batidas.js` controla a tarefa da cortina, as respostas das três artesãs, o batedor e o ritmo dos golpes. As etapas usam a mesma lista de interações salvas do refúgio.
 - `retratos.js` associa as vozes aos desenhos em `assets/retratos/` e carrega as poses usadas em cada área. `retratos.css` ajusta os retratos e as falas para telas em pé e deitadas.
 - `frestas.js` anima as chamas, as fagulhas, as sombras das folhas e a poeira na luz. Os três ambientes compartilham as texturas dos efeitos.
 - `tenda.js` define a tenda de cura, a área em que é possível andar, as interações e a luz da lamparina. As posições das elfas estão em `vila.js` e `tenda.js`. As folhas de movimento usam 24 quadros por ciclo. Lia tem uma pose adicional para a conversa.

@@ -160,7 +160,11 @@
       ...(state.fire && !state.plume ? [plume] : []),
     ];
   }
+  let repair;
   function goal() {
+    if (repair?.active && (map.room === 'comum' || map.room === 'dormitorio')) {
+      return [repair.hint, repair.ready ? '' : repair.cord || repair.peg ? '1 / 2' : '0 / 2', null];
+    }
     if (map.room) return [state.examined.includes('pouso') ? 'Explore o refúgio' : map.hint, '', null];
     if (map === enfermaria)
       return [
@@ -194,6 +198,11 @@
     return ['Entrar na Mata das Vigias', '', trail];
   }
   function updateHUD() {
+    repair = inVillage() ? batidas.status(state) : null;
+    if (map.room === 'dormitorio') {
+      map.repaired = repair.fixed;
+      map.places.find((o) => o.id === 'poste').action = repair.action;
+    }
     const [label, n] = goal();
     $('goal').textContent = label;
     $('count').textContent = n;
@@ -852,15 +861,18 @@
     }
     if (!arrows.includes(k)) return;
     e.preventDefault();
-    const columns = items.length > 1 && items[0].offsetTop === items[1].offsetTop ? 2 : 1;
+    // O pedido da cortina ocupa a primeira linha inteira no menu de duas colunas.
+    const firstWide = items.length > 2 && items[0].offsetWidth > items[1].offsetWidth;
+    const start = firstWide ? 1 : 0;
+    const columns = items.length > start + 1 && items[start].offsetTop === items[start + 1].offsetTop ? 2 : 1;
     const step = {
       ArrowRight: 1,
       KeyD: 1,
       ArrowLeft: -1,
       KeyA: -1,
-      ArrowDown: columns,
+      ArrowDown: firstWide && (i === 0 || i === items.length - 1) ? 1 : columns,
       KeyS: 1,
-      ArrowUp: -columns,
+      ArrowUp: firstWide && (i === 0 || i === 1) ? -1 : -columns,
       KeyW: -1,
     }[k];
     const next = items[(i + step + items.length) % items.length];
@@ -1208,6 +1220,10 @@
     updateHUD();
     save();
   }
+  function saveInteraction() {
+    updateHUD();
+    save();
+  }
   function interact(o = near) {
     if (mode !== 'play') return;
     if (!o) {
@@ -1218,15 +1234,17 @@
     near = null;
     $('act').hidden = true;
     $('notice').hidden = true;
-    if (map.room && o.person) hero.d = direction(o.hintX - hero.x, (o.box[3] - 9) * map.scale - hero.y);
+    if (map.room && o.id === 'poste') hero.d = direction(o.hintX - hero.x, o.y - 48 - hero.y);
+    else if (map.room && o.person) hero.d = direction(o.hintX - hero.x, (o.box[3] - 9) * map.scale - hero.y);
     else if (dist(o, hero) > 8) hero.d = direction(o.x - hero.x, o.y - hero.y);
     if (inVillage()) {
       if (map.room) {
         if (o.to) return crossRefuge(o.to);
-        return refugio.examine(o, state, say, () => {
-          updateHUD();
-          save();
-        });
+        if (o.id === 'poste' && repair.fixed) {
+          sceneTime = 0;
+          return transition('knock');
+        }
+        return refugio.examine(o, state, say, saveInteraction);
       }
       if (o.id === 'palacio' && state.heardIria) return crossRefuge('comum');
       if (o.id === 'entrada' || o.id === 'voltar') return passDoor();
@@ -1502,6 +1520,10 @@
           );
           if (state.heardIria) {
             if (map.room) {
+              if (refugio.metZelia(state)) {
+                words(repair.done ? 'Duas batidas · Concluída' : 'Duas batidas · Opcional', '', 'h2');
+                words(batidas.journal(repair));
+              }
               if (map.room === 'dormitorio' && refugio.metZelia(state))
                 btn('Rever o encontro com Zélia', () => {
                   resume();
@@ -1578,6 +1600,10 @@
         item(0, 'Lenha seca  ·  ' + count() + ' / 3');
         if (state.flint) item(4, 'Pederneira');
       } else item(4, state.end ? 'Pederneira' : 'Pederneira  ·  Fogueira acesa');
+      if (repair && !repair.fixed) {
+        if (repair.peg) words('Pino de madeira de Ione');
+        if (repair.cord) words('Corda trançada de Brina');
+      }
       if (state.spring) words('A nascente na mata alimenta a cachoeira da praia.');
       if (state.note) item(2, 'Ordem de exílio');
       if (state.plume) item(3, 'Pena com fio vermelho');
@@ -1873,6 +1899,13 @@
         if (elapsed >= wake && elapsed - dt < wake + 1.5) forestAmbience();
       }
       if (elapsed >= desfiladeiro.duration) awaken();
+      return;
+    }
+    if (mode === 'knock') {
+      if (document.hidden) return;
+      clock += dt;
+      sceneTime += dt;
+      if (batidas.tick(sceneTime, dt, effect)) batidas.reply(state, say, saveInteraction);
       return;
     }
     if (mode === 'night') {
@@ -2346,7 +2379,7 @@
     const t = clock;
     const zoom = cam.zoom ?? 1;
     ctx.setTransform(zoom, 0, 0, zoom, -round(zoom * cam.x), -round(zoom * cam.y));
-    const scenery = map === praia ? drawBeach(t) : map.draw(ctx, cam, t);
+    const scenery = map === praia ? drawBeach(t) : map.draw(ctx, cam, t, mode === 'knock' ? sceneTime : null);
     if (path.length) {
       const { x, y } = path.at(-1);
       ctx.lineWidth = 2;
@@ -2412,6 +2445,7 @@
       mode === 'exit' ||
       mode === 'play' ||
       mode === 'film' ||
+      mode === 'knock' ||
       mode === 'night' ||
       mode === 'story'
     )
