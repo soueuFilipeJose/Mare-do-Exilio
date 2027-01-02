@@ -165,7 +165,7 @@
     ];
   }
   function goal() {
-    if (map.room) return [map.hint, '', null];
+    if (map.room) return [state.examined.includes('pouso') ? 'Explore o refúgio' : map.hint, '', null];
     if (map === enfermaria)
       return [
         conversas.saw(state, 'cura', 'hello') ? 'Examine a tenda' : 'Fale com a curandeira',
@@ -177,7 +177,7 @@
         !state.audience
           ? 'Fale com uma das guardas'
           : !state.heardIria
-            ? 'Volte à escadaria do palácio'
+            ? 'Volte à escadaria do refúgio'
             : 'Explore a vila',
         '',
         null,
@@ -210,7 +210,7 @@
           : map === mata
             ? 'Mata das Vigias'
             : 'Praia do Sul');
-    $('game').dataset.scene = map.room ? 'tenda' : state.area;
+    $('game').dataset.scene = map.room ? 'refugio' : state.area;
     vila.places.find((o) => o.id === 'palacio').action = state.heardIria
       ? 'Entrar no refúgio'
       : state.audience
@@ -236,7 +236,7 @@
     if (mode === 'loading') return;
     try {
       const { x, y, d } = mode === 'exit' ? vila.spawn : hero;
-      localStorage.setItem(storageKey, JSON.stringify({ ...state, x, y, d }));
+      localStorage.setItem(storageKey, JSON.stringify({ ...state, x, y, d, refLayout: 2 }));
     } catch {}
   }
   let forestReady, villageReady, tentReady, roomReady;
@@ -447,6 +447,7 @@
         // Descarta só os campos de missões que saíram da demonstração.
         for (const key of Object.keys(state)) if (Object.hasOwn(s, key)) state[key] = s[key];
         Object.assign(state, { x: s.x, y: s.y, d: s.d });
+        if (s.refLayout !== 2) refugio.relocate(state);
       }
     } catch {}
     if (!isGuard(state.escort)) state.escort = null;
@@ -466,6 +467,14 @@
           area: 'trono',
           ...refugio.rooms.trono.spawn,
         });
+      // Um atalho explícito posiciona apenas esta visita de teste. Recarregar retoma o jogo.
+      const first = params.get('sala');
+      if (previewRefuge && refugio.has(first)) {
+        Object.assign(state, { area: first, ...refugio.rooms[first].spawn });
+        const url = new URL(location.href);
+        url.searchParams.delete('sala');
+        if (location.protocol !== 'file:') history.replaceState(null, '', url);
+      }
       // Repetir o despertar não apaga a ficha nem as conversas desta partida.
       if (fromTent) Object.assign(state, { area: 'vila', ...vila.spawn });
       if (fromRoom) Object.assign(state, { area: 'tenda', ...enfermaria.spawn });
@@ -1123,7 +1132,7 @@
     $('notice').hidden = $('act').hidden = true;
     transition('loading');
     const info = $('loading').querySelector('small');
-    info.textContent = 'Abrindo o palácio…';
+    info.textContent = 'Abrindo o refúgio…';
     $('loading').hidden = false;
     const sequence = palacio.create(
       id,
@@ -1141,7 +1150,7 @@
     } catch {
       sequence.dispose();
       transition('play');
-      notice('Não foi possível carregar o palácio. Tente de novo.');
+      notice('Não foi possível carregar o refúgio. Tente de novo.');
       return;
     } finally {
       info.textContent = 'Preparando a ilha…';
@@ -1166,8 +1175,8 @@
     if (inVillage() && state.audience) {
       if (state.heardIria) btn('Rever As vozes de Iriá', () => enterCourt(state.escort, true, true));
       else if (map === vila)
-        btn('Continuar a audiência no palácio', () => enterCourt(state.escort, false, true), 'primary');
-      if (state.heardIria) btn('Rever a audiência no palácio', () => enterCourt(state.escort, true));
+        btn('Continuar a audiência no refúgio', () => enterCourt(state.escort, false, true), 'primary');
+      if (state.heardIria) btn('Rever a audiência no refúgio', () => enterCourt(state.escort, true));
     }
     btn(inVillage() ? 'Rever a saída da tenda' : 'Seguir para a vila', enterVillage);
     if (inVillage() && !previewVillage)
@@ -1227,10 +1236,17 @@
     near = null;
     $('act').hidden = true;
     $('notice').hidden = true;
-    if (dist(o, hero) > 8) hero.d = direction(o.x - hero.x, o.y - hero.y);
+    if (map.room && o.person) hero.d = direction(o.hintX - hero.x, (o.box[3] - 9) * map.scale - hero.y);
+    else if (dist(o, hero) > 8) hero.d = direction(o.x - hero.x, o.y - hero.y);
     if (inVillage()) {
-      if (map.room) return o.to ? crossRefuge(o.to) : refugio.examine(o, state, say, save);
-      if (o.id === 'palacio' && state.heardIria) return crossRefuge('atrio');
+      if (map.room) {
+        if (o.to) return crossRefuge(o.to);
+        return refugio.examine(o, state, say, () => {
+          updateHUD();
+          save();
+        });
+      }
+      if (o.id === 'palacio' && state.heardIria) return crossRefuge('comum');
       if (o.id === 'entrada' || o.id === 'voltar') return passDoor();
       if (map === vila && isGuard(o.id) && !state.audience) return enterCourt(state.escort || o.id);
       if (map === vila && state.audience && !state.heardIria && (o.id === 'palacio' || isGuard(o.id)))
@@ -1522,7 +1538,7 @@
             );
           } else
             words(
-              'A princesa ainda espera a minha resposta. Posso continuar a audiência na escadaria do palácio.',
+              'A princesa ainda espera a minha resposta. Posso continuar a audiência na escadaria do refúgio.',
             );
         } else if (map === vila) {
           words(
@@ -1556,7 +1572,7 @@
           const label = o.name
             ? conversas.identity(state, o) +
               ' · ' +
-              { lia: 'escadaria', guarda: 'portão', arqueira: 'palácio', cura: 'bancada' }[o.id]
+              { lia: 'escadaria', guarda: 'portão', arqueira: 'refúgio', cura: 'bancada' }[o.id]
             : o.action;
           btn(label, () => {
             resume();
@@ -1612,7 +1628,7 @@
             : state.escort || 'arqueira';
       top(
         previewIria ? 'As vozes de Iriá' : 'O Salão do Sol',
-        previewIria ? 'Dia 4 · Salão do Sol' : 'Dia 4 · Vila do Vale',
+        previewIria ? 'Dia 4 · Sala do trono' : 'Dia 4 · Vila do Vale',
       );
       words(
         previewIria
@@ -2069,35 +2085,28 @@
       return;
     }
     const ratio = innerWidth / innerHeight;
-    const h =
-      map.room === 'trono'
-        ? ratio < 0.87
-          ? min(1200, max(960, 470 / ratio))
-          : ratio >= 1.94
-            ? 760
-            : 872
-        : map.room
-          ? ratio < 0.87
-            ? min(1080, max(map.height + 24, 409 / ratio))
-            : min(map.height + 24, max(559, (map.width + 24) / ratio))
-          : map === enfermaria
-            ? ratio < 0.85
-              ? Math.min(820, Math.max(580, 345 / ratio))
-              : Math.max(500, Math.min(615, 733 / ratio))
-            : min(
-                map.width / ratio,
-                map === vila
-                  ? ratio < 0.7
-                    ? 1040
-                    : ratio >= 1.95
-                      ? 798
-                      : 912
-                  : ratio < 0.69
-                    ? 952
-                    : ratio >= 1.9 && innerHeight < 540
-                      ? 736
-                      : 804,
-              );
+    const h = map.room
+      ? ratio < 0.87
+        ? min(1140, max(951, 448 / ratio))
+        : min(map.room === 'dormitorio' ? 870 : 962, map.width / ratio, max(724, 1550 / ratio))
+      : map === enfermaria
+        ? ratio < 0.85
+          ? Math.min(820, Math.max(580, 345 / ratio))
+          : Math.max(500, Math.min(615, 733 / ratio))
+        : min(
+            map.width / ratio,
+            map === vila
+              ? ratio < 0.7
+                ? 1040
+                : ratio >= 1.95
+                  ? 798
+                  : 912
+              : ratio < 0.69
+                ? 952
+                : ratio >= 1.9 && innerHeight < 540
+                  ? 736
+                  : 804,
+          );
     cam = {
       zoom: 1,
       baseW: h * ratio,
@@ -2186,8 +2195,8 @@
   // Os indicadores seguem os objetos sem emitir luz.
   function hint(o, focus) {
     if (o === near || (o === source && !focus) || (o === trail && !focus)) return;
-    const y = o.y - (o.lift || (o.w ? o.w * (o.icon === 0 ? 0.44 : 0.61) : 24)) - 9;
-    const x = o.x;
+    const y = o.hintY ?? o.y - (o.lift || (o.w ? o.w * (o.icon === 0 ? 0.44 : 0.61) : 24)) - 9;
+    const x = o.hintX ?? o.x;
     if (x < cam.x - 6 || x > cam.x + cam.w + 6 || y < cam.y || y > cam.y + cam.h + 6) return;
     if (!focus && ((!o.w && !o.lift) || dist(hero, o) > 420 || o === camp)) return;
     const size = clamp(cam.w / innerWidth, 0.72, 1.6);
@@ -2222,7 +2231,7 @@
   function renderHero() {
     const { x, y, d, frame, action } = hero;
     const wet = map !== praia ? -30 : y - praia.wetLine(x, clock),
-      w = map.room === 'trono' ? 142 : 123,
+      w = 123,
       h = (w * 176) / 144;
     const src = images[action],
       cell = floor(frame);

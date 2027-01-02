@@ -206,7 +206,7 @@ const iria = (() => {
           [1.6, 'a vIla etEira si abrIga aki'],
         ],
       ],
-      [134.04, 137.17, 'exile', 'Então o palácio é o refúgio de vocês?'],
+      [134.04, 137.17, 'exile', 'Então essas ruínas são o refúgio de vocês?'],
       [
         137.51,
         140.65,
@@ -222,21 +222,21 @@ const iria = (() => {
         141.08,
         144.94,
         'princess',
-        'Pode andar por onde quiser. Até nos meus aposentos.',
+        'Minha cama fica atrás do pano, se precisar de mim…',
         [
-          [1.82, 'pOdi adAr por Odi kizE'],
+          [1.82, 'mia kAma fika atrAs du pAnu'],
           [0.36, '--'],
-          [1.66, 'atE nus mEuz apozEtus'],
+          [1.66, 'si presizA di mim'],
         ],
       ],
       [
         145.39,
         147.73,
         'princess',
-        'Só bata antes de entrar.',
+        'Só avise antes de abrir.',
         [
-          [0.84, 'sO bAta'],
-          [1.25, 'Ates di etrA'],
+          [0.84, 'sO avIzi'],
+          [1.25, 'Ates di abrI'],
         ],
       ],
       [
@@ -262,7 +262,7 @@ const iria = (() => {
         ],
       ],
       [158.19, 160.28, 'exile', 'É tão difícil assim de achar?'],
-      [160.76, 163.98, 'sister', 'Na galeria, é a porta da direita.'],
+      [160.76, 163.98, 'sister', 'No salão, pega o corredor da direita.'],
     ].map(([a, b, ...line]) => [a + start, b + start, ...line]);
   }
 

@@ -106,27 +106,26 @@ const palacio = (() => {
     ];
     const lines = [
       [0.55, 4.97, watch, first, escort],
-      [6.13, 8.54, 'exile', 'Essas pedras… são túmulos?'],
+      [6.13, 8.54, 'exile', 'Vocês ergueram tudo isso?'],
       [
         8.81,
         13.52,
         watch,
-        'Aqui repousam as antigas rainhas. Daqui em diante, fale baixo.',
+        'Já era ruína quando a gente chegou. Pisa onde eu piso.',
         [
-          [2.19, 'akI repOuza as atIga raIas'],
+          [2.62, 'jA Era ruIna kuAdu a jeTi xegOu'],
           [0.39, '--'],
-          [1.1, 'dakI e diAte'],
-          [0.91, 'fAle bAixu'],
+          [1.58, 'pIza odi Eu pIzu'],
         ],
       ],
       [
         21.55,
         25.76,
         'elder',
-        'Pare sobre o sol de pedra, forasteiro. Mãos à vista.',
+        'Pare antes dos degraus, forasteiro. Mãos à vista.',
         [
-          [1.47, 'pAre sobre o sOl'],
-          [1.22, 'di pEdra foraTeiru'],
+          [1.68, 'pAre Ates dus degrAus'],
+          [1.01, 'foraTeiru'],
           [0.4, '--'],
           [0.99, 'mAuza vIta'],
         ],
@@ -657,15 +656,14 @@ const palacio = (() => {
     g.translate(C + 3 * walking, 484 + 2.1 * cos((2 * u * PI) / 0.62));
     const z = 1.018 + 0.68 * k + 0.74 * k * k * k;
     g.scale(z, z);
-    g.translate(-C, -488);
+    g.translate(-C, -488 + k * 189);
     g.drawImage(img.entrada, 0, 0);
-    fire(g, t, 427, 504, 1);
-    fire(g, t, 1241, 504, 1);
-    fire(g, t, 669, 564, 0.43);
-    fire(g, t, 1004, 564, 0.43);
+    fire(g, t, 606, 470, 0.47);
+    fire(g, t, 1068, 470, 0.47);
+    light(g, t, 523, 10, 0.71);
     g.save();
     g.scale(-1, 1);
-    light(g, t, -430, 0, 0.87);
+    light(g, t, -1155, 20, 0.62);
     g.restore();
     air(g, t, 2);
     g.restore();
@@ -726,27 +724,18 @@ const palacio = (() => {
   function hall(g, img, t, current, half) {
     const move = step(t, 17.5, 25.23),
       advance = step(t, 25.4, 30.5);
-    const scale = 1 + 0.129 * move + 0.89 * advance;
+    const scale = 1 + 0.129 * move + 1.04 * advance;
     const walk = between(t, 18.7, 19.3, 27.7, 29.15);
     const bounce = walk * 2 * sin((2 * PI * (t - 19.16)) / 0.63);
     const center = C;
     g.save();
     g.translate(C, 479 + bounce);
     g.scale(scale, scale);
-    g.translate(-center, -(479 + 22 * move + 11 * advance));
+    g.translate(-center, -(479 + 22 * move + 20 * advance));
     g.drawImage(img.sala, 0, 0);
-    const fires = [
-      [211, 530, 0.63],
-      [288, 540, 0.32],
-      [337, 539, 0.21],
-      [634, 475, 0.35],
-      [1038, 475, 0.35],
-      [1334, 539, 0.21],
-      [1384, 540, 0.33],
-      [1458, 530, 0.65],
-    ];
-    for (const f of fires) fire(g, t, ...f);
-    light(g, t, 945, 0, 0.78);
+    fire(g, t, 547, 513, 0.79);
+    fire(g, t, 1110, 513, 0.79);
+    light(g, t, 1119, 0, 0.93);
     air(g, t, 3, 110);
     for (let i = 0; i < 5; i++) {
       const u = (t * 84 + 147 * i) % 748;
@@ -755,7 +744,7 @@ const palacio = (() => {
     g.save();
     g.globalCompositeOperation = 'screen';
     g.globalAlpha = 0.44 + 0.15 * sin(t * 1.73);
-    glow(g, 923, 199, 346, '#fff0ad69');
+    glow(g, 1067, 217, 309, '#ffefd364');
     g.restore();
     g.restore();
     // Primeiro plano independente. Quando o observador se aproxima do trono,
@@ -1114,8 +1103,8 @@ const palacio = (() => {
 
   const descriptions = {
     ...iria.memories,
-    exterior: 'A primeira guarda se aproxima para conduzi-lo ao palácio.',
-    entrada: 'A guarda olha para trás entre os túmulos, raízes e tochas da galeria.',
+    exterior: 'A primeira guarda se aproxima para conduzi-lo ao refúgio.',
+    entrada: 'A guarda cruza o salão comunitário entre as esteiras e a escadaria da sala do trono.',
     portas: 'Duas portas de pedra separam as metades de um sol esculpido.',
     sala: 'A conselheira e a feiticeira ladeiam o caminho. Três degraus levam ao trono.',
     audiencia: 'A princesa o encara. A elfa ao seu lado massageia o pé da perna que ela cruzou.',
@@ -1137,7 +1126,8 @@ const palacio = (() => {
               const image = new Image();
               image.onload = () => ok([key, image]);
               image.onerror = fail;
-              image.src = directory + key + '.webp';
+              image.src =
+                directory + key + '.webp' + (['entrada', 'sala', 'portas'].includes(key) ? '?v=ruinas1' : '');
             }),
         ),
     ).then((pairs) => Object.fromEntries(pairs));

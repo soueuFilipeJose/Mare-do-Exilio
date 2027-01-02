@@ -6,7 +6,7 @@ const conversas = (() => {
       hello: 'Já de pé? A curandeira jurou que você ia dormir até amanhã.',
       again: 'Guardei a manga mais bonita pra você. Vai querer metade ou vai querer a minha metade também?',
       who: [
-        'Sou a Lia. Eu e a Nara colhemos fruta no vale. O que tá maduro vai pro refeitório. O resto a gente seca pro tempo de chuva.',
+        'Sou a Lia. Eu e a Nara colhemos fruta no vale. O que tá maduro vai pro salão. O resto a gente seca pro tempo de chuva.',
         'Essa aqui eu guardei pra você. A casca amassou um pouco na correria.',
       ],
       ask: 'Passei a noite te chamando de “moço”. Como é que você se chama?',
@@ -51,7 +51,7 @@ const conversas = (() => {
       welcome: '{nome}. Pronto. Primeira vez que escrevo um nome de homem nessa madeira.',
       where: [
         'Vila do Vale. A cerca dá a volta na parte baixa. Mais pra cima, o morro faz o serviço.',
-        'O palácio fica no alto da escada. Se for até lá, deixe as mãos à vista da arqueira.',
+        'O refúgio fica no alto da escada. Se for até lá, deixe as mãos à vista da arqueira.',
       ],
       out: [
         'A pé, só por aqui. A última patrulha achou três estacas quebradas na curva do rio.',
@@ -78,23 +78,23 @@ const conversas = (() => {
         'Devagar na escada. A Lia já me fez prometer que, se você cair outra vez, eu é que vou te carregar.',
       again: 'O sol já bateu nos degraus. Cuidado que essa pedra esquenta rápido.',
       who: [
-        'Ayla. Sou da guarda do palácio. Daqui eu vejo a entrada da vila e a copa das árvores atrás da cerca.',
+        'Ayla. Sou da guarda do refúgio. Daqui eu vejo a entrada da vila e a copa das árvores atrás da cerca.',
         'Também ensino as mais novas a atirar. Quando erram o alvo, sou eu que desço pra buscar as flechas.',
       ],
       ask: 'Se me perguntarem quem veio à escadaria, que nome eu dou?',
       welcome:
         'Muito bem, {nome}. Se alguma coisa te assustar, vem pra este lado da escada. Deixa o outro livre pra mim.',
       where: [
-        'Isso é a Vila do Vale. E atrás dessa porta fica o palácio. Antes de talharem os degraus, aqui só tinha uma caverna.',
-        ['Exilado', 'Outra caverna?'],
-        'Essa tem chão. Pode respirar.',
+        'Isso é a Vila do Vale. As ruínas atrás de mim já eram velhas quando a minha avó nasceu.',
+        ['Exilado', 'Vocês moram aí dentro?'],
+        'Quando o sino toca, sim. Da última vez dormimos lá por três luas. Até hoje encontro palha no cabelo.',
       ],
       out: [
         'Pelo portão a leste, quando a ronda voltar. Por cima do morro não dá. A pedra desmancha na mão.',
         ['Exilado', 'É. Essa parte eu conheço.'],
         'Então foi você que apareceu lá embaixo com um pedaço da encosta.',
       ],
-      topic: 'Posso entrar no palácio?',
+      topic: 'Posso entrar no refúgio?',
       story: [
         'A porta só abre quando alguém lá dentro puxa a corrente. E pra isso precisam estar esperando por você.',
         'Se ouvir o sino, dá dois passos pra trás. A porta abre pra fora.',
@@ -122,7 +122,7 @@ const conversas = (() => {
       welcome: 'É um prazer te conhecer acordado, {nome}.',
       where: [
         'Esta é a tenda de cura da Vila do Vale. Você chegou ontem, com a cabeça no colo da Nara e os pés pra fora da padiola.',
-        'Lá em cima fica o palácio. Aqui embaixo, entre as tendas, é onde a gente cuida umas das outras.',
+        'Lá em cima fica o refúgio. Aqui embaixo, entre as tendas, é onde a gente cuida umas das outras.',
       ],
       out: [
         'Da tenda, é só afastar a lona. Da vila, você vai ter de esperar a guarda abrir o portão.',

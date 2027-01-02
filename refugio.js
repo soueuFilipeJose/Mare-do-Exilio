@@ -1,25 +1,28 @@
-// O refúgio tem duas galerias e quatro alas. Pontos, obstáculos e luzes
-// usam a grade de referência de cada cenário, antes de aplicar a escala.
+// Coordenadas em pixels da arte (1536 × 1024), antes da escala do cenário.
+// A posição de chegada é independente do alvo de interação, inclusive nas portas laterais.
 const refugio = (() => {
   const names = {
-    trono: 'Salão do Sol',
-    atrio: 'Galeria',
-    arquivo: 'Arquivo',
-    aposentos: 'Aposentos',
-    refeitorio: 'Refeitório',
-    dormitorio: 'Dormitório',
+    trono: 'Sala do trono',
+    comum: 'Salão comunitário',
+    dormitorio: 'Dormitórios',
     vila: 'Vila do Vale',
   };
-  const door = (to, x, y, box, back = false) => ({
+  const destinations = {
+    trono: 'Subir à sala do trono',
+    comum: 'Voltar ao salão comunitário',
+    dormitorio: 'Ir aos dormitórios',
+    vila: 'Sair para a vila',
+  };
+  const door = (to, x, y, box, landing, label) => ({
     id: 'ir-' + to,
     to,
     x,
     y,
     box,
-    back,
-    action: to === 'vila' ? 'Sair para a vila' : 'Ir para ' + names[to],
+    landing,
+    label,
+    action: destinations[to],
   });
-  const south = (to) => door(to, 543, 650, [415, 565, 671, 723], true);
   const prop = (id, x, y, box, action, ...words) => ({ id, x, y, box, action, words });
   const talk = (id, x, y, box, person, greeting, topics) => ({
     id,
@@ -33,69 +36,85 @@ const refugio = (() => {
   });
   const rooms = {
     trono: {
-      hint: 'Explore o refúgio',
-      note: 'O arquivo fica à esquerda do trono e os aposentos à direita. As escadas junto às cascatas sobem às varandas. A passadeira verde leva à galeria, ao sul.',
-      size: [1200, 800],
-      scale: 2.18,
-      spawn: [600, 238, 4],
+      image: 'degraus',
+      scale: 1.55,
+      extras: { sisters: 'refugio/irmas', cast: 'palacio/elenco' },
+      hint: 'Desça ao salão comunitário',
+      note: 'A sala do trono ocupa a parte alta das ruínas. À esquerda, uns degraus levam à varanda. A escadaria no fim do tapete desce ao salão onde a vila se reúne.',
+      spawn: [771, 407, 4],
       fires: [
-        [516, 102, 0.47],
-        [684, 102, 0.47],
-        [373, 176, 0.61],
-        [827, 176, 0.61],
-        [290, 346, 0.62],
-        [910, 346, 0.62],
-        [290, 528, 0.62],
-        [910, 528, 0.62],
+        [498, 271, 1.22],
+        [1050, 271, 1.16],
       ],
-      rays: [126, 378, 732, 943],
-      // As varandas só se comunicam com o piso inferior pelas escadas.
+      beams: [
+        [1009, 5, -393, 539, 142, 1.23],
+        [993, 84, -165, 324, 41, 0.92],
+        [1460, -12, -487, 700, 152, 0.6],
+        [1123, -20, -405, 1021, 98, 0.48],
+      ],
+      spots: [
+        [968, 160, 350, 76, -1.23, 1009],
+        [836, 303, 363, 88, -0.41, 1009],
+        [628, 461, 282, 109, -0.38, 1009],
+        [434, 601, 298, 117, -0.52, 1009],
+        [1026, 585, 307, 114, -0.46, 1460],
+        [795, 892, 511, 192, -0.29, 1123],
+      ],
+      // A varanda só se liga ao piso inferior pela escada à esquerda.
       paths: [
-        [145, 291, 1055, 730],
-        [309, 165, 891, 323],
-        [380, 137, 460, 178],
-        [740, 137, 820, 178],
-        [538, 149, 662, 182],
-        [557, 710, 643, 777],
-        [84, 132, 279, 175],
-        [921, 132, 1116, 175],
-        [222, 169, 254, 224],
-        [212, 214, 248, 259],
-        [204, 249, 240, 302],
-        [946, 169, 978, 224],
-        [952, 214, 988, 259],
-        [960, 249, 996, 302],
+        [88, 542, 1511, 824],
+        [284, 481, 1487, 594],
+        [343, 411, 1356, 511],
+        [394, 391, 1176, 450],
+        [544, 312, 998, 399],
+        [569, 277, 978, 327],
+        [271, 757, 954, 864],
+        [563, 849, 959, 993],
+        [1073, 719, 1355, 894],
+        [221, 459, 351, 537],
+        [164, 497, 229, 566],
+        [193, 328, 223, 307, 323, 443, 311, 487, 267, 486, 227, 405],
+        [35, 276, 216, 166, 289, 166, 204, 229, 165, 272, 224, 317, 201, 346, 145, 298, 28, 347],
       ],
       blocks: [
-        [331, 291, 416, 331],
-        [784, 291, 869, 331],
-        [239, 457, 342, 505],
-        [858, 457, 961, 505],
-        [239, 646, 342, 696],
-        [858, 646, 961, 696],
-        [431, 298, 505, 318],
-        [695, 298, 769, 318],
-        [353, 452, 437, 477],
-        [763, 452, 847, 477],
-        [353, 579, 437, 605],
-        [763, 579, 847, 605],
+        [699, 250, 837, 315],
+        [284, 508, 491, 548],
+        [286, 652, 511, 697],
+        [1050, 452, 1232, 489],
+        [1160, 532, 1346, 571],
+        [95, 606, 293, 760],
+        [1340, 566, 1502, 684],
+        [1012, 712, 1099, 669, 1163, 663, 1283, 711, 1387, 773, 1410, 839, 1292, 827, 1100, 772],
+        [914, 788, 1068, 850],
+      ],
+      // Contornos que podem encobrir o protagonista.
+      front: [
+        [23, 351, 115, 282, 115, 253, 129, 247, 151, 246, 166, 254, 164, 290, 23, 385],
+        [140, 751, 128, 698, 144, 688, 144, 458, 153, 429, 206, 422, 251, 443, 253, 648, 269, 671, 263, 747],
+        [1352, 656, 1343, 601, 1361, 574, 1360, 346, 1395, 329, 1463, 336, 1469, 582, 1488, 607, 1495, 663],
+        [305, 484, 478, 486, 480, 506, 458, 510, 458, 532, 435, 537, 331, 543, 308, 544],
+        [295, 634, 503, 631, 503, 651, 472, 656, 468, 690, 311, 694],
+        [1057, 436, 1225, 434, 1228, 453, 1210, 455, 1216, 486, 1062, 483],
+        [1168, 512, 1337, 513, 1336, 531, 1327, 532, 1329, 564, 1173, 563],
+        [
+          1087, 724, 1111, 655, 1152, 642, 1271, 696, 1295, 725, 1284, 743, 1328, 737, 1368, 750, 1389, 821,
+          1257, 815, 1214, 790,
+        ],
       ],
       places: [
-        door('arquivo', 416, 148, [373, 62, 459, 161]),
-        door('aposentos', 784, 148, [741, 62, 827, 161]),
-        door('atrio', 600, 762, [543, 731, 657, 799], true),
+        door('comum', 761, 959, [532, 887, 1001, 1024], [761, 849, 4], [767, 953, 'S']),
         talk(
           'princesa',
-          600,
-          160,
-          [578, 70, 639, 149],
+          782,
+          333,
+          [751, 200, 832, 310],
           'Princesa',
           'Ainda aqui? Por um instante achei que tivesse aceitado as sete ofertas.',
           [
             [
               'Como encontro o dormitório?',
-              'Saia pelo sul. Na galeria, procure o tecido verde.',
-              'Se disserem que fica no meu quarto, agradeça a gentileza e siga andando.',
+              'Desça ao salão. A passagem à direita leva às redes.',
+              'Se alguém oferecer a própria cama no caminho, a escolha é sua.',
             ],
             [
               'O que faço se ouvir o canto?',
@@ -104,16 +123,22 @@ const refugio = (() => {
             ],
             [
               'Também posso sair?',
-              'A porta da vila fica aberta. Você pode voltar quando quiser.',
+              'A saída pra vila fica aberta. Pode voltar quando quiser.',
               'Quanto ao portão da mata… por enquanto, nem eu passo por ele.',
+            ],
+            [
+              'Quem construiu tudo isso?',
+              'Já estava aqui quando as primeiras famílias subiram o vale. Achamos esse assento debaixo das pedras.',
+              ['Exilado', 'E decidiram que era um trono?'],
+              'Minha mãe se sentou nele pra tirar uma farpa do pé. Todas se calaram. Ela achou conveniente.',
             ],
           ],
         ),
         talk(
           'lira',
-          558,
-          163,
-          [533, 94, 577, 154],
+          734,
+          334,
+          [695, 227, 752, 310],
           'Lira',
           'Se veio perguntar os nomes das sete, já adianto que prometi guardar segredo.',
           [
@@ -125,8 +150,8 @@ const refugio = (() => {
             ],
             [
               'Posso ver o barquinho?',
-              'Deixei na cômoda, entre as duas camas. Se olhar por baixo, vai ver um peixe entalhado.',
-              'Minha irmã fez um igual na porta do arquivo quando era pequena.',
+              'Pus junto da minha esteira, lá no fundo do dormitório. Se olhar por baixo, vai ver um peixe entalhado.',
+              'Minha irmã fez um igual na madeira da primeira cama que montamos aqui.',
             ],
             [
               'E a vigia da praia?',
@@ -135,126 +160,165 @@ const refugio = (() => {
             ],
           ],
         ),
-        prop(
-          'disco',
-          600,
-          421,
-          [550, 351, 650, 414],
-          'Examinar o sol',
-          'A ponta que indica o sul perdeu o dourado. A pedra ali é lisa como um seixo de rio.',
-          'Daqui, dá pra seguir o rastro de pés descalços até a galeria.',
+        talk(
+          'ancia',
+          568,
+          486,
+          [472, 366, 560, 474],
+          'Conselheira',
+          'Sente-se um instante, se quiser. Só confira se o banco ainda tem quatro pernas.',
+          [
+            [
+              'O seu marido conhecia a costa?',
+              'Foi ele que desenhou a primeira carta. Quando uma pedra ficava no caminho, dava a ela o nome de uma das minhas tias.',
+              'Era uma família grande.',
+            ],
+            ['Por que guardam os nomes?', 'Porque dizer “todos” é muito fácil. Tente dizer um por um.'],
+            [
+              'Como vocês vivem aqui?',
+              'Quando a encosta cede, a gente muda as camas de lugar. Quando o vento arranca o teto de uma tenda, cabe mais uma.',
+              'Se uma parede começa a rachar, duas de nós desatam a rede e levam até quem está doente sem acordar.',
+            ],
+          ],
+        ),
+        talk(
+          'maga',
+          960,
+          508,
+          [978, 371, 1057, 485],
+          'Feiticeira',
+          'Está ouvindo? Fique quieto um momento. A água corre por baixo do salão.',
+          [
+            ['O som pode atravessar o morro?', 'A água atravessa. E o que ela carrega chega até aqui.'],
+            [
+              'Quem escreveu o aviso sobre o fogo?',
+              'Se alguém no continente conhece a nossa regra, pode ter saído daqui. Guarde qualquer pista que encontrar.',
+            ],
+          ],
         ),
         prop(
           'varanda-oeste',
-          142,
-          157,
-          [80, 162, 201, 203],
-          'Subir à varanda oeste',
-          'Lá embaixo, a água some por uma fenda junto ao último pilar.',
-          'Encosto a orelha na pedra. Ouço duas mulheres rindo e, bem perto, o barulho de uma tigela caindo.',
-        ),
-        prop(
-          'varanda-leste',
-          1058,
-          157,
-          [999, 162, 1120, 203],
-          'Subir à varanda leste',
-          'Entre as folhas, dá pra ver a guarita do portão. Uma das guardas protege os olhos do sol com a mão.',
-          'Um clarão na mata. Ela levanta dois dedos e espera. Nada.',
+          123,
+          236,
+          [20, 228, 160, 346],
+          'Escutar na varanda',
+          'O ar que sobe pela fresta cheira a pão quente.',
+          'Encosto a orelha na pedra. Duas mulheres riem lá embaixo. Ouço uma tigela bater no chão.',
         ),
         prop(
           'banco',
-          390,
-          493,
-          [356, 437, 425, 476],
+          400,
+          718,
+          [289, 621, 514, 705],
           'Olhar sob o banco',
           'Tem uma corda frouxa amarrada aos pés do banco.',
           'Puxo um pouco e vejo o que tem embaixo. Uma rede enrolada, pronta pra virar uma maca.',
         ),
         prop(
-          'entalhe',
-          910,
-          711,
-          [871, 558, 949, 693],
-          'Examinar o pilar',
-          'Entre as penas da serpente, alguém riscou os nomes de três pessoas. O último quase sumiu sob o musgo.',
+          'sol-partido',
+          931,
+          324,
+          [663, 18, 890, 187],
+          'Observar o relevo',
+          'A rachadura cortou o sol ao meio. Uma raiz fina desce pela fenda e desaparece debaixo dos degraus.',
+        ),
+        prop(
+          'tombado',
+          1140,
+          795,
+          [1082, 654, 1300, 781],
+          'Examinar a coluna caída',
+          'A face virada pro chão ainda guarda um pouco de tinta. Debaixo do musgo, vejo um barco com a vela aberta.',
         ),
       ],
     },
-    atrio: {
-      hint: 'Siga os símbolos das portas',
-      note: 'O milho indica o refeitório. O tecido verde marca o dormitório. Pelo sol, volto ao trono. As portas do sul dão na escadaria da vila.',
-      spawn: [835, 680, 4],
+    comum: {
+      image: 'comum',
+      scale: 1.45,
+      extras: { ceia: 'refugio/ceia' },
+      hint: 'À direita ficam os dormitórios',
+      note: 'Na escada de cima fica a sala do trono. O corredor à direita leva aos dormitórios. O da esquerda desabou. A escada ao sul dá na vila.',
+      spawn: [769, 423, 4],
       fires: [
-        [215, 193, 0.78],
-        [575, 193, 0.78],
-        [1094, 193, 0.78],
-        [1457, 193, 0.78],
+        [594, 292, 0.78],
+        [925, 292, 0.8],
+        [1369, 323, 0.73],
       ],
-      rays: [300, 1190],
-      ground: [206, 298, 1468, 819],
-      blocks: [],
-      places: [
-        door('refeitorio', 374, 294, [227, 89, 504, 339]),
-        door('trono', 836, 295, [648, 52, 1026, 354]),
-        door('dormitorio', 1294, 297, [1154, 84, 1456, 350]),
-        door('vila', 836, 866, [691, 752, 986, 940], true),
-        prop(
-          'sino',
-          255,
-          406,
-          [49, 195, 237, 477],
-          'Ler a inscrição',
-          '“Ao primeiro toque, recolham a água. Ao segundo, conduzam quem não pode andar.”',
-          '“Ao terceiro, fechem as portas. Contem todas de novo.”',
-        ),
-        prop(
-          'nomes',
-          1413,
-          669,
-          [1380, 535, 1665, 798],
-          'Examinar o túmulo',
-          'Um túmulo de rainha. Entre as oferendas tem um pente de osso e uma tigela de barro cheia de sal.',
-        ),
+      beams: [
+        [422, 0, -238, 498, 85, 0.73],
+        [518, 0, -182, 561, 103, 0.8],
+        [1014, 0, -408, 520, 135, 1.15],
+        [1110, 4, -354, 433, 63, 0.69],
+        [1246, 0, -362, 708, 114, 0.72],
+        [1396, -10, -638, 995, 95, 0.61],
       ],
-    },
-    refeitorio: {
-      hint: 'Conheça Sena e Tali',
-      note: 'Aqui se come no chão. Em cada roda, uma folha grande no meio da esteira e um lugar guardado pra quem ainda está de vigia.',
-      size: [1536, 1024],
-      scale: 0.78,
-      spawn: [768, 741, 4],
-      fires: [
-        [102, 164],
-        [1434, 164],
+      spots: [
+        [348, 97, 246, 61, -1.14, 422],
+        [467, 133, 245, 53, -1.04, 518],
+        [754, 294, 279, 122, -0.92, 1014],
+        [571, 462, 446, 125, -0.26, 1014],
+        [1005, 570, 363, 121, -0.37, 1246],
+        [762, 832, 348, 235, -1, 1396],
+        [753, 955, 363, 115, -0.27, 1396],
+        [1469, 465, 170, 90, 0.18, 1110],
       ],
-      rays: [341, 1170],
       paths: [
-        [105, 302, 1431, 817],
-        [462, 271, 1074, 320],
-        [672, 804, 864, 960],
+        [720, 188, 800, 249],
+        [658, 226, 867, 403],
+        [268, 404, 1307, 544],
+        [390, 391, 537, 435],
+        [630, 383, 904, 429],
+        [104, 512, 1450, 726],
+        [151, 471, 1384, 559],
+        [1258, 459, 1496, 531],
+        [1452, 417, 1493, 481],
+        [236, 710, 1380, 778],
+        [300, 751, 1104, 798],
+        [531, 782, 952, 892],
+        [555, 883, 931, 992],
       ],
       blocks: [
-        [200, 384, 434, 509],
-        [1102, 384, 1336, 509],
-        [200, 635, 434, 762],
-        [1102, 635, 1336, 762],
-        [185, 582, 276, 637],
-        [373, 582, 457, 637],
+        [
+          965, 668, 1002, 636, 1058, 624, 1070, 593, 1156, 587, 1164, 603, 1225, 596, 1268, 620, 1222, 657,
+          1172, 686, 1175, 719, 1040, 720,
+        ],
+        [265, 516, 322, 518, 373, 536, 436, 549, 431, 585, 315, 585, 272, 549],
+        [139, 556, 168, 692],
+      ],
+      front: [
+        [
+          1040, 703, 1044, 648, 1056, 632, 1059, 617, 1064, 451, 1072, 425, 1108, 421, 1153, 431, 1161, 446,
+          1161, 607, 1173, 634, 1172, 708,
+        ],
+        [1174, 606, 1207, 574, 1241, 569, 1263, 590, 1253, 639, 1214, 648, 1181, 639],
+        [399, 854, 396, 724, 419, 699, 484, 694, 501, 713, 503, 843, 526, 851, 511, 903, 391, 917],
+        [244, 866, 296, 829, 378, 814, 403, 854, 405, 926, 266, 927],
+        [1106, 839, 1121, 786, 1168, 780, 1215, 788, 1276, 777, 1292, 846, 1221, 885, 1127, 882],
       ],
       places: [
-        door('atrio', 768, 918, [650, 842, 886, 1016], true),
+        door('trono', 760, 207, [680, 55, 842, 248], [760, 298, 0], [760, 150, 'N']),
+        door('dormitorio', 1469, 457, [1416, 300, 1535, 524], [1333, 508, 6], [1463, 385, 'E']),
+        door('vila', 756, 951, [524, 898, 967, 1023], [751, 829, 4], [754, 957, 'S']),
+        prop(
+          'escombros',
+          215,
+          493,
+          [13, 214, 245, 470],
+          'Inspecionar o desabamento',
+          'Uma escora estala quando encosto nela. Tem poeira fresca no nó da corda.',
+          'Por aqui não dá pra passar.',
+        ),
         talk(
           'sena',
-          151,
-          635,
-          [183, 510, 275, 634],
+          251,
+          480,
+          [167, 459, 239, 550],
           'Sena',
           'Puxa uma esteira, se quiser. Só cuidado com a borda. Acabei de trançar essa.',
           [
             [
               'Foi você que fez todas?',
-              'As primeiras, sim. Agora cada uma faz a sua. A gente leva a esteira pra onde for dormir se os sinos tocarem.',
+              'As primeiras, sim. Agora cada uma faz a sua. A gente enrola a esteira com tudo dentro quando toca o sino.',
             ],
             [
               'Posso provar?',
@@ -266,16 +330,16 @@ const refugio = (() => {
         ),
         talk(
           'tali',
-          490,
-          633,
-          [369, 510, 457, 633],
+          424,
+          636,
+          [305, 583, 393, 669],
           'Tali',
-          'Você veio sozinho? Pelo barulho na galeria, achei que iam vir umas sete com você.',
+          'Você veio sozinho? Pelo barulho na escada, achei que iam vir umas sete com você.',
           [
             [
               'Como você sabe disso?',
-              'Todo mundo aqui sabe. A pedra leva o som até as varandas.',
-              'Quer descobrir se é verdade? Sobe na da esquerda. Vou derrubar uma tigela.',
+              'Todo mundo aqui sabe. O som sobe pela pedra até a varanda da sala do trono.',
+              'Quer descobrir se é verdade? Sobe lá. Vou derrubar uma tigela.',
             ],
             [
               'Esse lugar está livre?',
@@ -286,519 +350,411 @@ const refugio = (() => {
         ),
         prop(
           'manga',
-          473,
-          733,
-          [206, 647, 439, 772],
+          463,
+          556,
+          [383, 520, 447, 592],
           'Olhar as mangas',
           'Uma das mangas tem dois círculos e um risquinho entre eles, desenhados na casca.',
           'Passo o dedo na ponte dos óculos. Até aqui, Lia?',
         ),
         prop(
-          'lugares',
-          1061,
-          549,
-          [1090, 396, 1336, 543],
-          'Examinar a esteira',
-          'Tem uma rodela de palha nova entre duas já gastas. Ainda cheira a capim.',
-          'Alguém puxou as outras pro lado pra abrir espaço.',
+          'folha',
+          294,
+          597,
+          [287, 515, 382, 585],
+          'Levantar a folha',
+          'Um pedaço de pão embrulhado numa folha úmida. Cubro de novo.',
         ),
         prop(
-          'folha',
-          1060,
-          715,
-          [1092, 619, 1350, 776],
-          'Levantar a folha',
-          'Um pedaço de pão de milho embrulhado numa folha úmida. Cubro de novo.',
+          'ordem',
+          1122,
+          431,
+          [1054, 329, 1214, 404],
+          'Abrir o livro das vigias',
+          'Encontro um caderno entre as tábuas do banco. A última anotação de Ina diz que encontrou cinzas quentes na praia. A data é de três anos atrás.',
+          'Quem mais foi deixado naquela enseada?',
+        ),
+        prop(
+          'ervas',
+          493,
+          430,
+          [463, 230, 551, 376],
+          'Examinar as ervas',
+          'Um feixe seco e outro ainda úmido. A gota que escorre do teto cai sempre no mesmo saco. Alguém pôs uma folha por cima.',
+        ),
+        prop(
+          'entalhe',
+          1093,
+          741,
+          [1056, 407, 1158, 703],
+          'Examinar o pilar',
+          'Alguém marcou a altura de três pessoas na pedra. As marcas mais baixas têm mais de vinte anos.',
         ),
       ],
     },
     dormitorio: {
-      hint: 'Dormitório coletivo',
-      note: 'Dormem por turnos. Cada família guarda as próprias mantas. A cama perto do tear está livre.',
-      spawn: [543, 493, 4],
+      image: 'redes',
+      scale: 0.97,
+      extras: {},
+      hint: 'Procure uma cama livre',
+      note: 'Esticaram cordas entre as colunas pra pendurar redes e separar as famílias. Pelo vão à esquerda, volto ao salão comunitário.',
+      spawn: [351, 521, 2],
       fires: [
-        [76, 138],
-        [237, 136],
-        [853, 136],
-        [1012, 137],
-        [213, 313],
-        [869, 310],
-        [233, 480],
-        [851, 482],
+        [160, 323, 0.75],
+        [823, 175, 0.66],
+        [1512, 389, 0.8],
       ],
-      rays: [201, 830],
-      ground: [273, 259, 814, 561],
-      blocks: [[473, 206, 610, 275]],
+      beams: [
+        [256, 26, -224, 542, 105, 0.88],
+        [959, -20, -582, 606, 129, 0.74],
+        [743, 0, -495, 758, 113, 0.83],
+        [1002, 9, -443, 904, 105, 0.47],
+      ],
+      spots: [
+        [204, 175, 310, 73, -1.3, 256],
+        [85, 497, 239, 104, 0.29, 256],
+        [581, 440, 501, 134, -0.26, 959],
+        [381, 638, 382, 125, -0.36, 743],
+        [589, 819, 279, 141, -0.42, 1002],
+      ],
+      paths: [
+        [25, 475, 1197, 555],
+        [29, 435, 73, 503],
+        [224, 434, 1190, 604],
+        [281, 421, 1104, 480],
+        [519, 390, 820, 459],
+        [960, 394, 1125, 442],
+        [175, 563, 290, 622],
+        [261, 577, 1110, 682],
+        [477, 659, 792, 846],
+        [761, 679, 955, 728],
+        [312, 819, 698, 855],
+        [1081, 591, 1381, 627],
+      ],
+      blocks: [
+        [399, 391, 457, 429],
+        [178, 595, 236, 636],
+        [768, 710, 961, 765],
+        [304, 801, 404, 849],
+      ],
+      front: [
+        [90, 582, 103, 571, 122, 601, 183, 639, 228, 639, 244, 744, 258, 852, 96, 871],
+        [1120, 871, 1147, 646, 1163, 640, 1192, 663, 1325, 638, 1381, 596, 1394, 707, 1296, 763],
+        [363, 888, 394, 854, 454, 849, 486, 889, 475, 1014, 352, 1017],
+      ],
       places: [
-        south('atrio'),
-        prop(
-          'tear',
-          542,
-          303,
-          [330, 73, 664, 272],
-          'Examinar o tear',
-          'O fio é do mesmo verde da minha camisa. Um pedaço de linho ainda preso ao tear tem as minhas medidas.',
-        ),
+        door('comum', 48, 484, [0, 296, 119, 539], [253, 519, 2], [61, 389, 'O']),
         prop(
           'pouso',
-          297,
-          310,
-          [71, 109, 291, 344],
+          1163,
+          537,
+          [1193, 436, 1489, 577],
           'Ver a cama livre',
-          'Um travesseiro, uma toalha limpa e… outro travesseiro.',
-          'Até que são bem macios.',
+          'O estrado se apoia em três pedras e num pedaço de coluna. Balança quando sento.',
+          'Encontro um calço feito com um pedaço da minha camisa velha. Agora ficou firme.',
         ),
         prop(
-          'lista',
-          780,
-          453,
-          [793, 257, 1023, 558],
-          'Ler a escala de vigia',
-          'Sete nomes espremidos na mesma linha. Só um foi escrito a tinta. Os outros, a carvão.',
+          'rede',
+          666,
+          424,
+          [531, 155, 844, 359],
+          'Ver a rede',
+          'Cada ponta da rede tem um nó diferente. A corda é nova, mas a manta já foi cerzida uma porção de vezes.',
         ),
-      ],
-    },
-    arquivo: {
-      hint: 'Consulte os registros',
-      note: 'A conselheira guarda as cartas da costa e os registros das vigias. A feiticeira observa as correntes.',
-      spawn: [546, 494, 4],
-      fires: [
-        [367, 218, 0.84],
-        [719, 218, 0.84],
-      ],
-      rays: [220, 784],
-      ground: [346, 306, 849, 590],
-      blocks: [[865, 310, 1070, 600]],
-      places: [
-        south('trono'),
-        prop(
-          'relevo',
-          538,
-          317,
-          [384, 26, 680, 284],
-          'Estudar o relevo',
-          'Uma linha acompanha o rio até o sul. Ela some debaixo do morro e reaparece no vale.',
-          'Foi esse caminho que eu fiz caindo pela gruta.',
-        ),
-        prop(
-          'ordem',
-          359,
-          493,
-          [45, 312, 333, 555],
-          'Abrir o livro das vigias',
-          'A última anotação de Ina diz que encontrou cinzas quentes na praia. A data é de três anos atrás.',
-          'Quem mais foi deixado naquela enseada?',
-        ),
-        prop(
-          'armas',
-          827,
-          494,
-          [854, 288, 1028, 549],
-          'Examinar as lanças',
-          'Faltam três lanças no suporte. Uma lasca de madeira tem três riscos com o nome da patrulha do rio.',
-        ),
-        talk(
-          'ancia',
-          408,
-          405,
-          [339, 206, 420, 383],
-          'Conselheira',
-          'Nunca achei que voltaria a ver um rapaz se debruçar sobre essa mesa.',
-          [
-            [
-              'O seu marido trabalhava aqui?',
-              'Ele desenhou aquela costa. Quando uma pedra ficava no caminho, dava a ela o nome de uma das minhas tias.',
-              'Era uma família grande.',
-            ],
-            ['Por que guardam os nomes?', 'Porque dizer “todos” é muito fácil. Tente dizer um por um.'],
-          ],
-        ),
-        talk(
-          'maga',
-          746,
-          409,
-          [711, 208, 801, 383],
-          'Feiticeira',
-          'Está ouvindo? Fique quieto um momento. A água corre por baixo do salão.',
-          [
-            ['O som pode atravessar o morro?', 'A água atravessa. E o que ela carrega chega até aqui.'],
-            [
-              'Quem escreveu o aviso sobre o fogo?',
-              'Se alguém no continente conhece a nossa regra, pode ter saído daqui. Guarde qualquer pista que encontrar.',
-            ],
-          ],
-        ),
-      ],
-    },
-    aposentos: {
-      hint: 'Aposentos das irmãs',
-      note: 'A cama com dossel verde é de Lira. Entre as duas camas há um barquinho de madeira.',
-      spawn: [544, 508, 4],
-      fires: [],
-      rays: [271, 819],
-      ground: [121, 332, 972, 596],
-      blocks: [
-        [0, 0, 352, 450],
-        [735, 0, 1090, 450],
-        [0, 470, 142, 632],
-        [942, 470, 1100, 650],
-      ],
-      places: [
-        south('trono'),
         prop(
           'barquinho',
-          464,
-          354,
-          [351, 62, 544, 328],
+          1076,
+          669,
+          [1210, 697, 1500, 879],
           'Virar o barquinho',
-          'No fundo do casco há um peixe entalhado e duas marcas de unha. A madeira ainda tem cheiro de sal.',
+          'Por trás do pano, junto à esteira de Lira, encontro o barquinho. No fundo do casco há um peixe entalhado e duas marcas de unha. A madeira ainda tem cheiro de sal.',
         ),
         prop(
-          'espelho',
-          620,
-          351,
-          [549, 49, 737, 327],
-          'Olhar no espelho',
-          'A haste que a Mira consertou está um pouco torta. Um fio dourado da minha camisa ficou preso na dobradiça.',
+          'sandalias',
+          490,
+          803,
+          [267, 774, 423, 860],
+          'Olhar as sandálias',
+          'Duas sandálias de tamanhos diferentes, amarradas com o mesmo fio. Uma sola tem a marca de um anzol.',
         ),
         prop(
-          'flores',
-          850,
-          501,
-          [764, 426, 1056, 594],
-          'Examinar as flores',
-          'Sete hastes recém-cortadas. É melhor eu parar de contar as coisas.',
+          'roupa',
+          998,
+          431,
+          [937, 102, 1250, 279],
+          'Ver as roupas no varal',
+          'O vão no teto deixa passar um pouco de vento. As roupas secam só de um lado.',
         ),
         prop(
-          'bordado',
-          252,
-          498,
-          [74, 108, 345, 473],
-          'Ver o bordado',
-          'Uma linha branca desenha duas irmãs e um barquinho. Na outra ponta, o tecido ainda está no bastidor.',
+          'pedra',
+          1134,
+          459,
+          [1254, 169, 1489, 418],
+          'Examinar a pedra rachada',
+          'Uma raiz levantou um bloco maior que a minha cama. Tem marcas de cinzel até na face que ficava escondida.',
         ),
       ],
     },
   };
-  const contains = ([l, t, r, b], x, y) => x >= l && x <= r && y >= t && y <= b;
+
+  const width = 1536,
+    height = 1024;
+  const has = (key) => Object.hasOwn(rooms, key);
+  const polygon = (points) => {
+    const path = new Path2D();
+    if (points.length === 4) {
+      const [l, t, r, b] = points;
+      path.rect(l, t, r - l, b - t);
+    } else {
+      path.moveTo(points[0], points[1]);
+      for (let i = 2; i < points.length; i += 2) path.lineTo(points[i], points[i + 1]);
+      path.closePath();
+    }
+    return path;
+  };
+
+  // Rasterização única. A busca de caminhos e os controles usam os mesmos limites.
+  function floorMask(room) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const g = canvas.getContext('2d', { willReadFrequently: true });
+    for (const zone of room.paths) g.fill(polygon(zone));
+    g.globalCompositeOperation = 'destination-out';
+    for (const solid of room.blocks) g.fill(polygon(solid));
+    for (const person of room.people) {
+      g.beginPath();
+      g.ellipse(
+        person.x / room.scale,
+        person.y / room.scale - 3,
+        person.radius,
+        person.radius * 0.6,
+        0,
+        0,
+        Math.PI * 2,
+      );
+      g.fill();
+    }
+    const pixels = g.getImageData(0, 0, width, height).data;
+    const open = new Uint8Array(width * height);
+    for (let i = 0; i < open.length; i++) open[i] = pixels[i * 4 + 3] > 164;
+    return open;
+  }
+
+  // Os personagens têm posições próprias. A posição de conversa fica ao lado deles.
+  function figure(room, x, y, radius, draw) {
+    const X = x * room.scale,
+      Y = y * room.scale;
+    return {
+      x: X,
+      y: Y,
+      radius,
+      paint(g, t) {
+        g.save();
+        g.translate(Math.round(X), Math.round(Y));
+        g.fillStyle = '#180f086b';
+        g.beginPath();
+        g.ellipse(0, -2, radius * room.scale, Math.max(6, radius * 0.32), 0, 0, 2 * Math.PI);
+        g.fill();
+        g.imageSmoothingEnabled = true;
+        draw(g, t);
+        g.restore();
+      },
+    };
+  }
+  function inhabitants(room) {
+    const diner = (index, x, y) =>
+      figure(room, x, y, 21, (g, t) => {
+        const h = 80 + 0.65 * Math.sin(t * 1.69 + index * 3);
+        g.drawImage(room.ceia, index * 192, 0, 192, 256, -30, -h, 60, h);
+      });
+    const attendant = (index, x, y) =>
+      figure(room, x, y, 15, (g, t) => {
+        const top = index ? 501 : 56,
+          center = index ? 658 : 239;
+        // Os dois retratos da folha já estão voltados um para o outro.
+        g.scale(111 / 824, (111 + Math.sin(t * 1.8 + index * 3) * 0.65) / 824);
+        g.drawImage(room.cast, top, 0, 342, 865, top - center, -854, 342, 865);
+      });
+    if (room.room === 'comum') return [diner(0, 201, 546), diner(1, 345, 642)];
+    if (room.room !== 'trono') return [];
+    return [
+      figure(room, 757, 305, 43, (g) => {
+        const w = 157;
+        g.drawImage(room.sisters, -w / 2, -w * 0.87, w, (w * room.sisters.height) / room.sisters.width);
+      }),
+      attendant(0, 521, 464),
+      attendant(1, 1017, 468),
+    ];
+  }
+
   const image = (src) =>
-    new Promise((ok, fail) => {
-      const im = new Image();
-      im.onload = () => ok(im);
-      im.onerror = fail;
-      im.src = 'assets/' + src + '.webp';
+    new Promise((resolve, reject) => {
+      const picture = new Image();
+      picture.onload = () => resolve(picture);
+      picture.onerror = reject;
+      picture.src = 'assets/' + src + '.webp';
     });
   const pending = new Map();
   function prepare(key) {
+    if (!has(key)) return Promise.reject(new Error('Passagem desconhecida.'));
     if (!pending.has(key)) {
-      pending.set(
-        key,
-        Promise.all([
-          image('refugio/' + key),
-          key === 'arquivo' ? image('palacio/elenco') : key === 'refeitorio' ? image('refugio/ceia') : null,
-        ])
-          .then(([scene, cast]) => {
-            const room = rooms[key];
-            room.scene = scene;
-            room.cast = cast;
-            return room;
-          })
-          .catch((e) => {
-            pending.delete(key);
-            throw e;
-          }),
-      );
+      const room = rooms[key];
+      const files = Object.entries({ scene: 'refugio/' + room.image, ...room.extras });
+      const request = Promise.all(files.map(async ([id, path]) => [id, await image(path)]))
+        .then((pairs) => {
+          Object.assign(room, Object.fromEntries(pairs));
+          frestas.prepare();
+          room.people = inhabitants(room);
+          room.open = floorMask(room);
+          return room;
+        })
+        .catch((err) => {
+          pending.delete(key);
+          throw err;
+        });
+      pending.set(key, request);
     }
     return pending.get(key);
   }
-  function resident(o, index, room) {
-    const x = o.x - 12,
-      y = o.y - 40;
-    return {
-      x,
-      y,
-      paint(g, t) {
-        g.save();
-        g.translate(x, y);
-        g.scale(index === 0 ? 1 : -1, 1);
-        g.fillStyle = '#231b1466';
-        g.beginPath();
-        g.ellipse(0, 0, 21, 5, 0, 0, Math.PI * 2);
-        g.fill();
-        const top = index ? 501 : 56,
-          center = index ? 658 : 239;
-        const height = 111 + Math.sin(t * 1.8 + index * 3) * 0.6;
-        g.scale(111 / 824, height / 824);
-        g.drawImage(room.cast, top, 0, 342, 865, top - center, -854, 342, 865);
-        g.restore();
-      },
-    };
-  }
-  function diner(room, index, cx) {
-    const x = cx * room.scale,
-      y = 628 * room.scale;
-    return {
-      x,
-      y,
-      paint(g, t) {
-        g.save();
-        g.translate(x, y);
-        g.fillStyle = '#32180470';
-        g.beginPath();
-        g.ellipse(0, -4, 29, 7, 0, 0, 2 * Math.PI);
-        g.fill();
-        const h = 83 + 0.7 * Math.sin(t * 1.69 + index * 3);
-        g.imageSmoothingEnabled = true;
-        g.drawImage(room.cast, index * 192, 0, 192, 256, -31, -h, 62, h);
-        g.restore();
-      },
-    };
-  }
-  // Leves reflexos em movimento sobre a água que já existe na pintura.
-  const falls = [
-    [95, 248, 286],
-    [86, 367, 407],
-    [83, 490, 532],
-    [81, 644, 686],
-  ];
-  function cascades(g, room, cam, t) {
-    const s = room.scale;
-    g.save();
-    g.scale(s, s);
-    g.globalCompositeOperation = 'screen';
-    for (const [cx, top, end] of falls)
-      for (const x of [cx, 1200 - cx]) {
-        if (
-          x * s < cam.x - 55 ||
-          x * s > cam.x + cam.w + 55 ||
-          end * s < cam.y - 85 ||
-          top * s > cam.y + cam.h
-        )
-          continue;
-        g.strokeStyle = '#c2f9f8';
-        for (let j = 0; j < 9; j++) {
-          const f = (t * (0.9 + (j % 4) * 0.1) + j * 0.366 + x) % 1;
-          g.globalAlpha = 0.45 * Math.sin(f * Math.PI);
-          const px = x + j * 1.95 - 8,
-            py = top + (end - top - 7) * f;
-          g.lineWidth = 0.7;
-          g.beginPath();
-          g.moveTo(px, py);
-          g.lineTo(px, py + 7);
-          g.stroke();
-        }
-        for (let j = 0; j < 3; j++) {
-          const f = (t * 0.56 + x * 0.7 + j / 3) % 1;
-          g.globalAlpha = 0.36 * (1 - f);
-          g.lineWidth = 0.85;
-          g.beginPath();
-          g.ellipse(x, end + f * 8, 5 + f * 18, 1 + f * 5, 0, 0, Math.PI);
-          g.stroke();
-        }
-      }
-    g.restore();
-  }
-  // A pintura volta à frente do herói só quando ele passa atrás de um pilar
-  // ou de um encosto. Mantém uma silhueta discreta para orientar a travessia.
-  const columns = [
-    [373, 326],
-    [827, 326],
-    [290, 501],
-    [910, 501],
-    [290, 691],
-    [910, 691],
-  ];
-  const benches = [
-    [467, 314],
-    [733, 314],
-    [390, 473],
-    [810, 473],
-    [390, 601],
-    [810, 601],
-  ];
-  function inFront(g, room, hero) {
-    const s = room.scale,
-      x = hero.x / s,
-      y = hero.y / s;
-    const cover = (cx, base, points, opacity) => {
-      g.save();
-      g.scale(s, s);
-      g.beginPath();
-      for (const [a, b] of points) g.lineTo(cx + a, base + b);
-      g.closePath();
-      g.clip();
-      g.globalAlpha = opacity;
-      g.drawImage(room.scene, 0, 0, ...room.size);
-      g.restore();
-    };
-    for (const [cx, base] of columns) {
-      if (Math.abs(x - cx) > 60 || y > base || y < base - 146) continue;
-      cover(
-        cx,
-        base,
-        [
-          [-37, 0],
-          [-37, -23],
-          [-32, -23],
-          [-32, -109],
-          [-39, -109],
-          [-39, -139],
-          [-24, -139],
-          [-23, -147],
-          [23, -147],
-          [24, -139],
-          [39, -139],
-          [39, -109],
-          [32, -109],
-          [32, -23],
-          [37, -23],
-          [37, 0],
-        ],
-        0.79,
-      );
-    }
-    for (const [cx, base] of benches) {
-      if (Math.abs(x - cx) < 49 && y <= base && y > base - 35)
-        cover(
-          cx,
-          base,
-          [
-            [-26, 0],
-            [-26, -30],
-            [26, -30],
-            [26, 0],
-          ],
-          1,
-        );
-    }
-  }
 
-  function glow(g, x, y, n) {
-    const r = 87 * n,
-      f = g.createRadialGradient(x, y, 1, x, y, r);
-    f.addColorStop(0, '#ffb43591');
-    f.addColorStop(0.45, '#ff911323');
-    f.addColorStop(1, '#ff802200');
-    g.fillStyle = f;
-    g.fillRect(x - r, y - r, 2 * r, 2 * r);
-  }
-  function light(g, room, t) {
-    g.save();
-    g.scale(room.scale, room.scale);
-    g.globalCompositeOperation = 'screen';
-    for (const [x, y, d = 0.55] of room.fires) {
-      const p = t * 9 + x,
-        n = d * (0.89 + 0.14 * Math.sin(p) + 0.07 * Math.cos(p * 1.74));
-      glow(g, x, y, n);
-      g.fillStyle = '#ffc068cc';
-      for (let j = 0; j < 4; j++) {
-        const f = (t * 0.68 + j * 0.29) % 1;
-        g.globalAlpha = 1 - f;
-        g.fillRect(x + Math.sin(p * 0.52 + j) * 10 * d, y - 62 * f * d, 2.3 * d, 4 * d);
-      }
-      g.globalAlpha = 1;
-    }
-    for (const a of room.rays) {
-      for (let j = 0; j < 25; j++) {
-        const y = (j * 139 + 800 - ((t * 9) % 540)) % 540;
-        g.fillStyle = '#fff9c1';
-        g.globalAlpha = (0.32 + 0.31 * Math.sin(j * 3 + t)) * Math.sin((y * Math.PI) / 540);
-        g.fillRect(a + y * 0.49 + Math.sin(j * 9 + t * 0.41) * 57, y, 2, 2);
-      }
-    }
-    g.restore();
-  }
   function markers(g, room, cam) {
-    const zoom = Math.max(0.88, Math.min(1.6, cam.w / innerWidth));
+    const zoom = Math.max(0.82, Math.min(1.85, cam.w / innerWidth));
     g.save();
-    g.font = '600 16px "Source Sans 3",sans-serif';
+    g.font = '600 16px Fonte, sans-serif';
     g.textAlign = 'center';
-    for (const o of room.places.filter((p) => p.to)) {
-      const label = names[o.to],
-        x = o.x,
-        y = o.y - (o.back ? 19 : 59);
-      if (x < cam.x - 60 || x > cam.x + cam.w + 60) continue;
+    for (const door of room.doors) {
+      const [cx, cy, dir] = door.label;
+      const label = names[door.to];
+      const half = g.measureText(label).width / 2 + 17;
+      const pad = zoom * (half + 8);
+      let x = Math.max(pad, Math.min(room.width - pad, cx * room.scale));
+      let y = cy * room.scale;
+      door.tag = null;
+      if (x < cam.x - pad || x > cam.x + cam.w + pad || y < cam.y - 25 || y > cam.y + cam.h + 35) continue;
+      // Quando só aparece uma parte da saída, mantém a legenda inteira na área de toque.
+      x = Math.max(cam.x + pad, Math.min(cam.x + cam.w - pad, x));
+      y = Math.max(cam.y + 30 * zoom, Math.min(cam.y + cam.h - 30 * zoom, y));
+      if (dir === 'N') {
+        const left = ((x - half * zoom - cam.x) * innerWidth) / cam.w;
+        const right = ((cam.x + cam.w - x - half * zoom) * innerWidth) / cam.w;
+        const top = left < (innerWidth < 900 ? 272 : 370) ? 174 : right < 212 ? 121 : 0;
+        y = Math.max(y, cam.y + (Math.min(top, innerHeight * 0.36) * cam.h) / innerHeight);
+      }
+      door.tag = [x - half * zoom, y - 22 * zoom, x + half * zoom, y + 22 * zoom];
       g.save();
       g.translate(x, y);
       g.scale(zoom, zoom);
-      const w = g.measureText(label).width / 2 + 17;
-      g.fillStyle = '#1b1712df';
-      g.strokeStyle = '#eed18aa3';
-      g.lineWidth = 1.2;
+      const fill = g.createLinearGradient(-half, 0, half, 0);
+      fill.addColorStop(0, '#17151300');
+      fill.addColorStop(0.14, '#171513e3');
+      fill.addColorStop(0.86, '#171513e3');
+      fill.addColorStop(1, '#17151300');
+      g.fillStyle = fill;
+      g.fillRect(-half, -14, half * 2, 29);
+      g.fillStyle = '#f7eedb';
+      g.shadowColor = '#0f0e0c';
+      g.shadowBlur = 3;
+      g.fillText(label, 0, 5);
+      // Pequeno entalhe voltado para a saída, inclusive nas duas portas de lado.
+      g.translate(
+        dir === 'O' ? -half + 4 : dir === 'E' ? half - 4 : 0,
+        dir === 'N' ? -17 : dir === 'S' ? 17 : 0,
+      );
+      g.rotate(({ N: 0, S: 2, E: 1, O: -1 }[dir] * Math.PI) / 2);
       g.beginPath();
-      g.moveTo(-w, 0);
-      g.lineTo(-w + 8, -14);
-      g.lineTo(w - 8, -14);
-      g.lineTo(w, 0);
-      g.lineTo(w - 8, 14);
-      g.lineTo(-w + 8, 14);
+      g.moveTo(0, -5);
+      g.lineTo(6, 2);
+      g.lineTo(0, 0);
+      g.lineTo(-6, 2);
       g.closePath();
       g.fill();
-      g.stroke();
-      g.fillStyle = '#fff1bf';
-      g.fillText(label, 0, 5);
       g.restore();
     }
     g.restore();
   }
+
+  function cover(g, room, hero) {
+    const s = room.scale,
+      x = hero.x / s,
+      y = hero.y / s;
+    for (const mask of room.front) {
+      if (x < mask.left - 27 || x > mask.right + 27 || y < mask.top || y > mask.bottom) continue;
+      g.save();
+      g.scale(s, s);
+      g.clip(mask.path);
+      // Uma silhueta suave permite acompanhar o jogador atrás das pedras altas.
+      g.globalAlpha = mask.bottom - mask.top > 135 ? 0.84 : 1;
+      g.drawImage(room.scene, 0, 0, width, height);
+      g.restore();
+    }
+  }
+  const position = ([x, y, d], s) => ({ x: x * s, y: y * s, d });
   for (const [key, room] of Object.entries(rooms)) {
-    const large = key === 'atrio';
-    const scale = room.scale ?? 0.8;
-    room.scale = scale;
-    const [w, h] = room.size ?? (large ? [1672, 941] : [1086, 724]);
+    const s = room.scale;
     room.room = key;
     room.title = names[key];
-    room.width = Math.round(scale * w);
-    room.height = Math.round(scale * h);
-    const [x, y, d] = room.spawn;
-    room.spawn = { x: x * scale, y: y * scale, d };
+    room.width = Math.round(s * width);
+    room.height = Math.round(s * height);
+    room.spawn = position(room.spawn, s);
+    room.front = room.front.map((points) => {
+      const xs = points.filter((_, i) => i % 2 === 0),
+        ys = points.filter((_, i) => i % 2);
+      return {
+        path: polygon(points),
+        left: Math.min(...xs),
+        right: Math.max(...xs),
+        top: Math.min(...ys),
+        bottom: Math.max(...ys),
+      };
+    });
+    room.doors = room.places.filter((o) => o.to);
     for (const o of room.places) {
-      o.x *= scale;
-      o.y *= scale;
-      o.radius = o.to ? 74 : 66;
-      o.lift = o.to ? 0 : Math.max(25, o.y - scale * o.box[1] - 15);
+      o.x *= s;
+      o.y *= s;
+      o.radius = o.to ? 78 : 62;
+      o.lift = o.to ? 0 : Math.max(26, Math.min(150, o.y - s * o.box[1] - 13));
+      if (o.person || o.id === 'sol-partido') {
+        o.hintX = ((o.box[0] + o.box[2]) * s) / 2;
+        o.hintY = o.id === 'sol-partido' ? 99 * s : o.box[1] * s - 6;
+      }
     }
-    const people =
-      key === 'refeitorio'
-        ? [diner(room, 0, 230), diner(room, 1, 416)]
-        : key === 'arquivo'
-          ? room.places.filter((p) => p.person).map((o, i) => resident(o, i, room))
-          : [];
     room.walkable = (x, y) => {
-      if (people.some((p) => ((x - p.x) / 24) ** 2 + ((y - p.y + 6) / 17) ** 2 < 1)) return false;
-      x /= scale;
-      y /= scale;
-      if (room.paths)
-        return (
-          room.paths.some((box) => contains(box, x, y)) && !room.blocks.some((box) => contains(box, x, y))
-        );
-      const passage = room.places.some(
-        (o) =>
-          o.to &&
-          Math.abs(x - o.x / scale) < (o.back ? 78 : 47) &&
-          Math.abs(y - o.y / scale) < (o.back ? 100 : 52),
-      );
-      if (y > (large ? 893 : 671)) return false;
-      return passage || (contains(room.ground, x, y) && !room.blocks.some((box) => contains(box, x, y)));
+      const a = Math.floor(x / s),
+        b = Math.floor(y / s);
+      return a >= 0 && b >= 0 && a < width && b < height && room.open[b * width + a] === 1;
     };
-    room.hit = (o, x, y) => contains(o.box, x / scale, y / scale) || Math.hypot(x - o.x, y - o.y) < 30;
+    room.hit = (o, x, y) => {
+      if (o.tag && x >= o.tag[0] && y >= o.tag[1] && x <= o.tag[2] && y <= o.tag[3]) return true;
+      const [l, t, r, b] = o.box;
+      return (x >= l * s && x <= r * s && y >= t * s && y <= b * s) || Math.hypot(x - o.x, y - o.y) < 26;
+    };
     room.draw = (g, cam, t) => {
-      g.fillStyle = '#0e0e0d';
+      g.fillStyle = '#11100e';
       g.fillRect(cam.x - 3, cam.y - 3, cam.w + 6, cam.h + 6);
       g.imageSmoothingEnabled = true;
       g.drawImage(room.scene, 0, 0, room.width, room.height);
-      if (key === 'trono') cascades(g, room, cam, t);
-      light(g, room, t);
-      markers(g, room, cam);
-      return people;
+      frestas.stone(g, room, t, cam);
+      return room.people;
     };
-    room.weather = key === 'trono' ? (g, cam, t, hero) => inFront(g, room, hero) : () => {};
+    room.weather = (g, cam, t, hero) => {
+      cover(g, room, hero);
+      frestas.air(g, room, t, cam);
+      markers(g, room, cam);
+    };
   }
-  // Spawn no lado interno da porta pela qual o jogador acabou de entrar.
   function arrival(room, origin) {
-    const portal = room.places.find((o) => o.to === origin);
-    if (!portal) return room.spawn;
-    return { x: portal.x, y: portal.y + (portal.back ? -96 : 91), d: portal.back ? 4 : 0 };
+    const door = room.doors.find((o) => o.to === origin);
+    return door ? position(door.landing, room.scale) : room.spawn;
+  }
+
+  // Uma partida do mapa antigo pode estar numa sala removida ou sobre uma coluna.
+  // A ficha, a audiência e o que o exilado já descobriu permanecem intactos.
+  function relocate(state) {
+    const from = state.area;
+    const key =
+      { atrio: 'comum', refeitorio: 'comum', arquivo: 'trono', aposentos: 'dormitorio' }[from] ?? from;
+    if (has(key)) Object.assign(state, { area: key, ...rooms[key].spawn });
   }
   function examine(o, state, say, save) {
     const remember = (id) => {
@@ -843,5 +799,5 @@ const refugio = (() => {
     ];
     say([[o.person, o.greeting]], null, choices);
   }
-  return { rooms, prepare, arrival, examine, has: (key) => Object.hasOwn(rooms, key) };
+  return { rooms, prepare, arrival, examine, has, relocate };
 })();

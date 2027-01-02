@@ -48,7 +48,7 @@ const vila = (() => {
       lift: 175,
       half: 73,
       action: 'Verificar porta',
-      message: 'A porta do palácio está fechada.',
+      message: 'A porta do refúgio está fechada.',
     },
     {
       id: 'portao',

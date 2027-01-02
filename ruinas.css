@@ -1,0 +1,92 @@
+/* Linho, carvão e madeira escura do abrigo. */
+[data-scene='refugio'] {
+  --gold: #d8c5a4;
+  --light: #f6eee1;
+  --plate: linear-gradient(112deg, #292722f7, #1d1c19ed);
+}
+[data-scene='refugio'] .shade {
+  background: radial-gradient(ellipse at 52% 46%, transparent 50%, #1916175e);
+}
+[data-scene='refugio'] :is(.medallion, .round, #act) {
+  box-shadow:
+    0 2px 6px #0f0c0b66,
+    inset 0 0 0 3px #27231f,
+    inset 0 0 0 4px #a5988366;
+}
+[data-scene='refugio'] .medallion {
+  background: radial-gradient(ellipse at 40% 46%, #877e69, #524739 68%, #211e1c 69%);
+}
+[data-scene='refugio'] #quest {
+  background: linear-gradient(90deg, #211e19e8, #201e19da 79%, #26211a00);
+}
+[data-scene='refugio'] #stick {
+  background: #312a2054;
+  border-color: #ffefd78a;
+}
+[data-scene='refugio'] #stick i {
+  background: #211d18a8;
+}
+[data-scene='refugio'] #story[data-voice] #line {
+  background: linear-gradient(110deg, #2a2520fc, #1d1b19fa 76%, #2c2721f7);
+  box-shadow:
+    0 3px 18px #14100ea8,
+    inset 0 0 0 4px #2e2824,
+    inset 0 0 0 5px #baab9152;
+}
+[data-scene='refugio'] #story #choices button {
+  background: linear-gradient(100deg, #2a2622fc, #23201df7);
+  box-shadow: inset 0 0 0 3px #4f483e66;
+}
+[data-scene='refugio'] #story #choices button:is(:focus-visible, :active, :hover) {
+  background: linear-gradient(105deg, #504335, #392f27);
+  border-color: #ebd4ac;
+}
+[data-scene='refugio'] #passage {
+  background: #14120f;
+}
+/* Nos planos internos o tecido, a pele e as joias recebem a luz fria da pedra. */
+#game.court:has(
+    #audience:is(
+      [data-shot='audiencia'],
+      [data-shot='lira'],
+      [data-shot='aviso'],
+      [data-shot='resposta'],
+      [data-shot='olhares'],
+      [data-shot='pena']
+    )
+  )
+  #world {
+  filter: saturate(0.71) brightness(0.94);
+}
+@media (max-width: 460px) {
+  [data-scene='refugio'] .area strong {
+    font-size: clamp(10px, 3.16vw, 14px);
+    white-space: nowrap;
+  }
+  [data-scene='refugio'] .area {
+    padding-right: 13px;
+    padding-left: 23px;
+  }
+  [data-scene='refugio'] .day {
+    font-size: 10px;
+    letter-spacing: 0.6px;
+  }
+  [data-scene='refugio'] #act {
+    max-width: calc(100% - 146px);
+    font-size: 15px;
+    white-space: normal;
+  }
+}
+@media (max-width: 357px) {
+  [data-scene='refugio'] .medallion {
+    width: 40px;
+    height: 40px;
+  }
+  [data-scene='refugio'] nav {
+    gap: 3px;
+  }
+  [data-scene='refugio'] .round {
+    width: 32px;
+    height: 32px;
+  }
+}

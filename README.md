@@ -26,9 +26,9 @@ O link de teste com `?cenario=2` começa na mata e usa um salvamento separado. O
 
 Ao despertar na tenda central, o exilado ajusta os óculos e afasta a lona. Você retoma o controle assim que ele termina de sair. Se já concluiu o resgate em uma versão anterior, abra o diário e escolha **Seguir para a vila**.
 
-Passe entre as tendas e siga as marcas no chão. A trilha do norte sobe até o palácio escavado no morro. A leste, a paliçada protege a entrada do vale. O portão da vila permanece trancado. Uma das guardas pode abrir caminho até o palácio. Pelas frestas das estacas dá para ver a trilha do outro lado.
+Passe entre as tendas e siga as marcas no chão. A trilha do norte sobe até as ruínas que servem de refúgio à vila. A leste, a paliçada protege a entrada do vale. O portão da vila permanece trancado. Uma das guardas pode abrir caminho até o refúgio. Pelas frestas das estacas dá para ver a trilha do outro lado.
 
-**Lia**, a colhedora que buscou ajuda no vale, está limpando mangas no primeiro degrau do palácio. **Ayla** faz a vigia com o arco mais acima. A guarda de lança fica em frente ao portão e **Mira**, a curandeira, trabalha na tenda central. O diário permite caminhar até cada uma das elfas do mapa atual.
+**Lia**, a colhedora que buscou ajuda no vale, está limpando mangas no primeiro degrau do refúgio. **Ayla** faz a vigia com o arco mais acima. A guarda de lança fica em frente ao portão e **Mira**, a curandeira, trabalha na tenda central. O diário permite caminhar até cada uma das elfas do mapa atual.
 
 Toque na abertura da tenda central ou use **E** perto da lona para entrar. Explore a sala, examine o copo, a cama e as ervas. Para voltar à vila, use o tapete na saída ao sul.
 
@@ -55,21 +55,25 @@ Os três atalhos usam o mesmo salvamento de teste, separado da campanha. No menu
 
 [Assistir com a arqueira](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=palacio&escolta=arco) · [Assistir com a guarda do portão](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=palacio&escolta=lanca)
 
-Na primeira conversa com qualquer uma das duas guardas, ela assume a escolta. Para encontrá-la, abra o diário e escolha a arqueira na escadaria do palácio ou a guarda no portão. Também é possível tocar na personagem ou se aproximar e pressionar **E**.
+Na primeira conversa com qualquer uma das duas guardas, ela assume a escolta. Para encontrá-la, abra o diário e escolha a arqueira na escadaria do refúgio ou a guarda no portão. Também é possível tocar na personagem ou se aproximar e pressionar **E**.
 
 A audiência em primeira pessoa dura 4 min 04 s, incluindo a continuação **As vozes de Iriá**. A audiência inteira avança automaticamente. Toque na tela para revelar os controles de som, pausa e salto. Pelo teclado, pressione **M** para alternar o som e **Espaço** para pausar ou continuar. A conversa leva em conta o nome escolhido, a ordem de exílio e o que você já contou à curandeira.
 
-Ao fim da conversa, você retoma o controle no Salão do Sol. A opção **Rever a audiência no palácio** fica disponível no diário e na pausa. Se já assistiu à primeira parte numa partida anterior, escolha **Continuar a audiência no palácio** no diário da vila ou fale com uma guarda. A continuação começa na última pergunta da princesa.
+Ao fim da conversa, você retoma o controle na sala do trono. A opção **Rever a audiência no refúgio** fica disponível no diário e na pausa. Se já assistiu à primeira parte numa partida anterior, escolha **Continuar a audiência no refúgio** no diário da vila ou fale com uma guarda. A continuação começa na última pergunta da princesa.
 
 ## As vozes de Iriá e o refúgio
 
-[Assistir à continuação e jogar](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=iria) · [Explorar o palácio](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=refugio)
+[Assistir à continuação e jogar](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=iria) · [Sala do trono](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=refugio&sala=trono) · [Salão comunitário](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=refugio&sala=comum) · [Dormitórios](https://soueufilipejose.github.io/Mare-do-Exilio/?cenario=3&inicio=refugio&sala=dormitorio)
 
-A princesa conta o que aconteceu em Iriá há 23 anos. A prévia da continuação inclui a pergunta final do primeiro ato. As cenas têm trilha, efeitos e falas em português, sem dublagem. Os atalhos do palácio e do refúgio usam o mesmo salvamento de teste, separado da campanha e do teste da vila.
+A princesa conta o que aconteceu em Iriá há 23 anos. A prévia da continuação inclui a pergunta final do primeiro ato. As cenas têm trilha, efeitos e falas em português, sem dublagem. Os atalhos da audiência e das três salas usam o mesmo salvamento de teste, separado da campanha e do teste da vila.
 
-No Salão do Sol, converse com a princesa e Lira. Siga a passadeira até o mosaico central. As escadas junto às cascatas levam às duas varandas internas. No diário, escolha um dos destinos em **Caminhar até** para seguir até lá.
+O refúgio ocupa o que restou de uma construção anterior à vila. As tochas se inclinam com a corrente de ar. As folhas que cobrem as frestas cortam a luz e projetam sombras na pedra.
 
-As duas passagens ao lado do trono levam ao arquivo e aos aposentos. A galeria ao sul dá acesso ao refeitório, ao dormitório e à vila. No refeitório, converse com Sena e Tali, sentadas nas esteiras. Para voltar ao palácio, suba as escadas da vila. A guarda ainda vigia o portão da mata.
+- **Salão comunitário.** É a primeira sala para quem sobe da vila. À esquerda, antes da passagem que desabou, Sena e Tali comem sentadas nas esteiras. A escadaria ao norte leva ao trono. À direita fica o caminho para os dormitórios. A saída ao sul dá na vila.
+- **Sala do trono.** Converse com a princesa, Lira, a conselheira ou a feiticeira. Suba à varanda à esquerda depois de falar com Tali. Siga o tapete rasgado para descer ao salão.
+- **Dormitórios.** Há redes presas às colunas e panos separando os estrados. Procure uma cama livre e examine o que Lira deixou atrás da cortina.
+
+Se você já tinha uma partida salva no interior, a primeira visita reposiciona o personagem em um trecho livre das ruínas e mantém a ficha e as conversas.
 
 Toque nas portas e nos objetos ou aproxime-se e pressione **E**. No diário, use **Passagens** e **Caminhar até** para localizar as saídas e os pontos de interesse. O jogo salva a sala atual e as conversas. Rever a cena pelo diário mantém a sua posição.
 
@@ -117,7 +121,8 @@ Após extrair o ZIP, abra `index.html` com a pasta `assets` ao lado. Também é 
 - `vila.js` define o mapa de 2.496 × 2.496 unidades. O desenho dos caminhos também controla a distribuição de plantas e pedras. A curva da paliçada define o limite para a caminhada. O morro, as estacas, as tendas e os suportes de armas são peças independentes em [assets/vila](assets/vila).
 - `amanhecer.js` anima os olhos, as mãos, a armação dos óculos e a lona. A prancha `olhar.webp` contém os 80 quadros da abertura dos olhos, da piscada e da mudança de foco. A caminhada final usa a mesma folha de movimento da exploração.
 - `palacio.js` e `iria.js` controlam a audiência, as lembranças e a animação facial. A segunda parte reaproveita os temas musicais da praia e do salão.
-- `refugio.js` define as seis salas, as saídas, as colisões e as conversas no interior do palácio. O jogo carrega cada sala na primeira visita.
+- `refugio.js` define as três salas do refúgio, as passagens, as colisões e as conversas. O jogo carrega cada sala na primeira visita.
+- `frestas.js` anima as chamas, as fagulhas, as sombras das folhas e a poeira na luz. Os três ambientes compartilham as texturas dos efeitos.
 - `tenda.js` define a tenda de cura, a área em que é possível andar, as interações e a luz da lamparina. As posições das elfas estão em `vila.js` e `tenda.js`. As folhas de movimento usam 24 quadros por ciclo. Lia tem uma pose adicional para a conversa.
 - `conversas.js` reúne falas, condições e memória dos encontros. `personagem.js` define os atributos, a distribuição de pontos e a validação da ficha ao carregar uma partida.
 - `vento.js` controla o ritmo e a flexibilidade das plantas em `profiles`. Para substituir um dos três modelos de coqueiro, ajuste também os contornos e os eixos das folhas em `palmas` e `troncos`. As coordenadas estão em pixels da imagem original.
